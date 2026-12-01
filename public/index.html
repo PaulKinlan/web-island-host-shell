@@ -175,6 +175,13 @@
         <span class="blueprint-eyebrow">Developer Code &amp; Future of Web Development</span>
         <h2>What You Actually Write With This Pattern</h2>
         <p class="blueprint-intro">Replacing third-party script tags and untyped <code>window.postMessage</code> broadcasts with <code>/.well-known/web-island.json</code> manifest discovery, opaque <code>&lt;web-island&gt;</code> sandboxes over <code>MessageChannel</code>, native <code>&lt;dialog&gt;</code> batch approval, and ECDSA P-256 receipts.</p>
+        <div class="blueprint-files" aria-label="Real implementation source files">
+          <span class="blueprint-files-label">Real source files:</span>
+          <a class="blueprint-file-link" href="https://github.com/PaulKinlan/web-island-host-shell/blob/main/public/index.html" target="_blank" rel="noopener noreferrer">public/index.html</a>
+          <a class="blueprint-file-link" href="https://github.com/PaulKinlan/web-island-host-shell/blob/main/public/lib/web-island-element.js" target="_blank" rel="noopener noreferrer">public/lib/web-island-element.js</a>
+          <a class="blueprint-file-link" href="https://github.com/PaulKinlan/web-island-host-shell/blob/main/public/app.js" target="_blank" rel="noopener noreferrer">public/app.js</a>
+          <a class="blueprint-file-link" href="https://github.com/PaulKinlan/web-island-host-shell/blob/main/src/worker.ts" target="_blank" rel="noopener noreferrer">src/worker.ts</a>
+        </div>
       </div>
       <div class="blueprint-compare">
         <div class="blueprint-col">
@@ -205,6 +212,56 @@
 &lt;/script&gt;</code></pre>
         </div>
       </div>
+      <details class="blueprint-details blueprint-setup" open>
+        <summary>Complete Page Setup: Real Definition, HTML Markup &amp; Wiring</summary>
+        <p class="blueprint-setup-note">End-to-end wiring from <code>public/index.html</code>, <code>src/worker.ts</code>, <code>public/lib/web-island-element.js</code>, and <code>public/app.js</code>: the host page mounts three isolated <code>&lt;web-island&gt;</code> custom elements plus a modal <code>&lt;dialog&gt;</code> approval gate, discovers island capabilities from <code>/.well-known/web-island.json</code>, routes <code>invokeTool()</code> calls over private <code>MessageChannel</code> ports, and verifies <code>/api/sign-hold</code> receipts via WebCrypto ECDSA P-256.</p>
+        <pre class="code-view blueprint-code" tabindex="0"><code>&lt;!-- 1. Page HTML Setup (public/index.html) --&gt;
+&lt;web-island island-id="seats" src="/islands/seats" title="Venue Seat Inventory"&gt;&lt;/web-island&gt;
+&lt;web-island island-id="budget" src="/islands/budget" title="Expense Cap Tracker"&gt;&lt;/web-island&gt;
+&lt;web-island island-id="calendar" src="/islands/calendar" title="Session Slot Hold"&gt;&lt;/web-island&gt;
+&lt;button type="button" id="btn-open-approval" commandfor="approval-dialog" command="show-modal"&gt;Orchestrate 3-Island Booking&lt;/button&gt;
+&lt;dialog id="approval-dialog"&gt;&lt;button type="button" id="btn-confirm-plan"&gt;Approve &amp;amp; Execute Workflow&lt;/button&gt;&lt;/dialog&gt;
+&lt;script type="module" src="/app.js"&gt;&lt;/script&gt;
+
+// 2. Concrete /.well-known/web-island.json Manifest JSON (emitted verbatim by src/worker.ts)
+{
+  "schema": "https://aifoc.us/schemas/web-island-shell-v1",
+  "hostOrigin": "https://host.example",
+  "sandboxPolicy": "allow-scripts",
+  "channelProtocol": "web-island-messagechannel-v1",
+  "allowedDesignTokens": ["--island-bg", "--island-fg", "--island-accent", "--island-radius", "--island-font"],
+  "islands": [
+    {
+      "id": "seats", "title": "Venue Seat Inventory", "publisherLabel": "tickets.publisher-a.example",
+      "manifestUrl": "https://host.example/.well-known/web-island/seats.json", "islandUrl": "https://host.example/islands/seats",
+      "tools": [{ "name": "list_seats", "description": "Return seat inventory and pricing.", "params": [] }, { "name": "select_seat", "description": "Select seat ID (A1, A2, B1, B2).", "params": ["seatId"] }]
+    },
+    {
+      "id": "budget", "title": "Expense Cap &amp; Split Calculator", "publisherLabel": "finance.publisher-b.example",
+      "manifestUrl": "https://host.example/.well-known/web-island/budget.json", "islandUrl": "https://host.example/islands/budget",
+      "tools": [{ "name": "get_budget", "description": "Return remaining team budget.", "params": [] }, { "name": "set_line_item", "description": "Stage a pending ticket expense against cap.", "params": ["label", "amountUsd"] }]
+    },
+    {
+      "id": "calendar", "title": "Availability Hold Calendar", "publisherLabel": "schedule.publisher-c.example",
+      "manifestUrl": "https://host.example/.well-known/web-island/calendar.json", "islandUrl": "https://host.example/islands/calendar",
+      "tools": [{ "name": "list_slots", "description": "Return available session holds.", "params": [] }, { "name": "reserve_slot", "description": "Select a tentative session slot.", "params": ["slotIso"] }]
+    }
+  ],
+  "brokerSigningKey": { "algorithm": "ECDSA-P256-SHA256", "publicKeyJwk": { "kty": "EC", "crv": "P-256", "x": "&lt;b64u&gt;", "y": "&lt;b64u&gt;" } }
+}
+
+// 3. MessageChannel Handshake &amp; ECDSA P-256 Receipt Verification (public/lib/web-island-element.js &amp; public/app.js)
+const channel = new MessageChannel(); // inside WebIslandElement.#handshake()
+this.#port = channel.port1;
+iframe.contentWindow?.postMessage({ type: "ISLAND_INIT", tokens: this.#tokens }, "*", [channel.port2]);
+
+const seatRes = await seatsIsland.invokeTool("select_seat", { seatId: "B2" });
+const budgetRes = await budgetIsland.invokeTool("set_line_item", { label: "Seat B2", amountUsd: 65 });
+const calRes = await calendarIsland.invokeTool("reserve_slot", { slotIso: "2026-12-10T09:30Z" });
+const signed = await (await fetch("/api/sign-hold", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ seatId: seatRes.selected.id, amountUsd: budgetRes.stagedAmount, slotIso: calRes.selectedSlot }) })).json();
+const key = await crypto.subtle.importKey("jwk", signed.publicKeyJwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+const valid = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, sigBytes, new TextEncoder().encode(signed.canonicalPayload));</code></pre>
+      </details>
       <details class="blueprint-details" open>
         <summary>Core Plumbing Required Today (Browser + Edge / Protocol Contract)</summary>
         <pre class="code-view blueprint-code" tabindex="0"><code>// public/lib/web-island-element.js — opaque sandbox + private MessageChannel port
