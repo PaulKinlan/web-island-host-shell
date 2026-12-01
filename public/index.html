@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>&lt;web-island&gt; Multi-Origin Host Shell — Composable Agent UI Broker</title>
+  <meta name="description" content="Multi-origin <web-island> host shell discovering /.well-known/web-island/*.json manifests, pushing design tokens over MessageChannel, and mediating cross-island workflows through explicit dialog approval.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="eyebrow-row">
+        <div class="breadcrumb-links">
+          <span>Platform Probe 03</span>
+          <a href="https://aifoc.us/embedding/" target="_blank" rel="noopener">Essay: Embedding Composability</a>
+          <a href="https://github.com/PaulKinlan/web-island-host-shell" target="_blank" rel="noopener">GitHub Source</a>
+          <a href="/.well-known/web-island.json" target="_blank" rel="noopener">/.well-known/web-island.json</a>
+        </div>
+        <div class="pill">3 Opaque Sandboxes · 1 Host Broker</div>
+      </div>
+      <h1>&lt;web-island&gt; Multi-Origin Host Shell</h1>
+      <p class="hero-thesis">
+        <strong>What this explores:</strong> How a browser shell or assistant composes three separate publisher widgets (Seats, Budget, Calendar) simultaneously. Each <code>&lt;web-island&gt;</code> executes inside <code>sandbox="allow-scripts"</code> (zero parent DOM access, zero direct peer access) while sharing allowlisted theme tokens and mediating cross-island tool actions exclusively through a human-approved Host Broker.
+      </p>
+    </div>
+  </header>
+
+  <main>
+    <div class="guide-band">
+      <div class="panel" style="margin-bottom:0">
+        <h2>How This Works &amp; 3 Things To Try</h2>
+        <p class="lead">The Custom Element <code>&lt;web-island&gt;</code> mounts an isolated iframe, transfers a private <code>MessageChannel</code> port, pushes CSS variables, syncs height via <code>ResizeObserver</code>, and routes JSON tool invocations only when the host approves.</p>
+        <ol class="experiments-list">
+          <li><strong>Restyle all 3 opaque origins simultaneously:</strong> Switch <em>Host Design Tokens</em> between <em>Archival Light</em>, <em>Deep Slate</em>, and <em>Warm Amber</em> and watch the <code>MessageChannel</code> inspector transmit allowlisted tokens.</li>
+          <li><strong>Click inside Seat Inventory:</strong> Selecting a seat in Island A triggers an <code>ISLAND_EVENT</code> to the Host Broker, which safely updates Island B's expense bar without islands touching each other's memory.</li>
+          <li><strong>Run the 3-Island Orchestrated Plan:</strong> Click <em>Orchestrate 3-Island Booking</em> to open the native <code>&lt;dialog&gt;</code> confirmation gate, approve the batched WebMCP plan, and verify the resulting ECDSA P-256 hold receipt.</li>
+        </ol>
+      </div>
+
+      <div class="panel" style="margin-bottom:0">
+        <h2>Hub-and-Spoke Broker Architecture</h2>
+        <div class="diagram-wrap">
+          <svg viewBox="0 0 560 175" width="100%" aria-label="Host broker topology">
+            <rect x="130" y="10" width="300" height="52" rx="6" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5" />
+            <text x="280" y="32" text-anchor="middle" font-family="Inter, sans-serif" font-size="11.5" font-weight="700" fill="#1e3a8a">Host Broker + Approval &lt;dialog&gt;</text>
+            <text x="280" y="49" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#1d4ed8">Routes tokens + mediates WebMCP invokeTool()</text>
+
+            <line x1="175" y1="62" x2="90" y2="104" stroke="#78716c" stroke-width="1.5" />
+            <line x1="280" y1="62" x2="280" y2="104" stroke="#78716c" stroke-width="1.5" />
+            <line x1="385" y1="62" x2="470" y2="104" stroke="#78716c" stroke-width="1.5" />
+
+            <rect x="12" y="106" width="160" height="58" rx="6" fill="#ffffff" stroke="#cfc8b8" />
+            <text x="92" y="128" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#161614">Island A: Seats</text>
+            <text x="92" y="146" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#57534e">sandbox=allow-scripts</text>
+
+            <rect x="200" y="106" width="160" height="58" rx="6" fill="#ffffff" stroke="#cfc8b8" />
+            <text x="280" y="128" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#161614">Island B: Budget</text>
+            <text x="280" y="146" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#57534e">sandbox=allow-scripts</text>
+
+            <rect x="388" y="106" width="160" height="58" rx="6" fill="#ffffff" stroke="#cfc8b8" />
+            <text x="468" y="128" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#161614">Island C: Calendar</text>
+            <text x="468" y="146" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#57534e">sandbox=allow-scripts</text>
+
+            <text x="186" y="138" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="#b91c1c">X</text>
+            <text x="374" y="138" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="#b91c1c">X</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="workspace-split">
+      <div>
+        <div class="panel">
+          <div class="controls">
+            <label for="token-theme"><strong>Host Design Tokens:</strong></label>
+            <select id="token-theme">
+              <option value="archival">Archival Light (--island-accent: #1d4ed8)</option>
+              <option value="slate">Deep Slate (--island-bg: #161d2f)</option>
+              <option value="amber">Warm Amber (--island-accent: #b45309)</option>
+            </select>
+            <button type="button" id="btn-open-approval" commandfor="approval-dialog" command="show-modal" class="action">
+              Orchestrate 3-Island Booking (Open Approval Gate)
+            </button>
+          </div>
+          <div id="broker-status" class="lead" style="margin-bottom:12px">All 3 &lt;web-island&gt; elements mounted. Notice every footer confirms "DOM isolated (SecurityError)".</div>
+
+          <div class="islands-grid">
+            <div class="panel" style="margin-bottom:0;background:var(--surface-subtle)">
+              <h3>Island 1 · Venue Seats</h3>
+              <web-island island-id="seats" src="/islands/seats" title="Venue Seat Inventory"></web-island>
+            </div>
+
+            <div class="panel" style="margin-bottom:0;background:var(--surface-subtle)">
+              <h3>Island 2 · Team Budget</h3>
+              <web-island island-id="budget" src="/islands/budget" title="Expense Cap Tracker"></web-island>
+            </div>
+
+            <div class="panel" style="margin-bottom:0;background:var(--surface-subtle)">
+              <h3>Island 3 · Availability</h3>
+              <web-island island-id="calendar" src="/islands/calendar" title="Session Slot Hold"></web-island>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Brokered ECDSA P-256 Hold Receipt Verification</h3>
+          <p class="lead">Generated only after explicit human approval in <code>&lt;dialog&gt;</code>, then verified locally in the browser using <code>crypto.subtle.verify()</code>.</p>
+          <div class="controls">
+            <span id="hold-verify-badge" class="badge badge-danger">Awaiting approved workflow execution</span>
+            <button type="button" id="btn-test-direct-deny" class="secondary">Test Policy: Attempt Unbrokered Peer Call</button>
+          </div>
+          <pre id="hold-receipt-pre" class="code-view" style="border-radius:6px;background:var(--code-bg)">No booking hold signed yet.</pre>
+        </div>
+      </div>
+
+      <aside class="inspector-pane" aria-label="MessageChannel wire and manifest inspector">
+        <h2>Code &amp; Wire Inspector</h2>
+        <p class="inspector-sub">Real-time <code>MessageChannel</code> traffic, live <code>&lt;web-island&gt;</code> element implementation, and discovery manifests. <a style="color:#93c5fd" href="https://github.com/PaulKinlan/web-island-host-shell/blob/main/public/lib/web-island-element.js" target="_blank" rel="noopener">View web-island-element.js</a></p>
+
+        <details class="wire-section" name="shell-wire" open>
+          <summary>1. Live MessageChannel Packet Wire</summary>
+          <pre id="wire-log-pre" class="code-view">Initializing islands...</pre>
+        </details>
+
+        <details class="wire-section" name="shell-wire">
+          <summary>2. /.well-known/web-island.json Registry</summary>
+          <pre id="manifest-pre" class="code-view">Loading discovery manifest...</pre>
+        </details>
+
+        <details class="wire-section" name="shell-wire">
+          <summary>3. &lt;web-island&gt; Custom Element Code</summary>
+          <pre id="element-code-pre" class="code-view"></pre>
+        </details>
+      </aside>
+    </div>
+
+    <dialog id="approval-dialog">
+      <h2 style="font-family:var(--serif);margin:0 0 8px">Approve Coordinated Cross-Island Plan?</h2>
+      <p class="lead">The Host Broker will invoke one WebMCP tool inside each isolated <code>&lt;web-island&gt;</code> in sequence, then request a cryptographic hold signature from <code>/api/sign-hold</code>:</p>
+      <ol style="font-family:var(--mono);font-size:0.8rem;padding-left:18px;margin-bottom:16px">
+        <li><code>seats.invokeTool("select_seat", { seatId: "B2" })</code></li>
+        <li><code>budget.invokeTool("set_line_item", { label: "Seat B2", amountUsd: 65 })</code></li>
+        <li><code>calendar.invokeTool("reserve_slot", { slotIso: "2026-12-10T09:30Z" })</code></li>
+        <li><code>POST /api/sign-hold</code> -> verify via <code>crypto.subtle.verify()</code></li>
+      </ol>
+      <div class="controls" style="justify-content:flex-end;margin:0">
+        <button type="button" id="btn-cancel-dialog" commandfor="approval-dialog" command="close" class="secondary">Cancel</button>
+        <button type="button" id="btn-confirm-plan" class="action">Approve &amp; Execute Workflow</button>
+      </div>
+    </dialog>
+  </main>
+
+  <footer>
+    Demonstrates isolated multi-widget UI composition over standard browser APIs (<code>&lt;iframe sandbox="allow-scripts"&gt;</code>, <code>MessageChannel</code>, <code>ResizeObserver</code>, <code>&lt;dialog&gt;</code> Invoker Commands, <code>crypto.subtle</code>).
+  </footer>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
