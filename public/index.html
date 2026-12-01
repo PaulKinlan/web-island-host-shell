@@ -169,6 +169,77 @@
         <button type="button" id="btn-confirm-plan" class="action">Approve &amp; Execute Workflow</button>
       </div>
     </dialog>
+
+    <section class="dev-blueprint" aria-label="Developer code and future of web development blueprint">
+      <div class="blueprint-header">
+        <span class="blueprint-eyebrow">Developer Code &amp; Future of Web Development</span>
+        <h2>What You Actually Write With This Pattern</h2>
+        <p class="blueprint-intro">Replacing third-party script tags and untyped <code>window.postMessage</code> broadcasts with <code>/.well-known/web-island.json</code> manifest discovery, opaque <code>&lt;web-island&gt;</code> sandboxes over <code>MessageChannel</code>, native <code>&lt;dialog&gt;</code> batch approval, and ECDSA P-256 receipts.</p>
+      </div>
+      <div class="blueprint-compare">
+        <div class="blueprint-col">
+          <span class="blueprint-col-label blueprint-label-today">Today's pattern (the friction)</span>
+          <pre class="code-view blueprint-code" tabindex="0"><code>&lt;!-- Third-party widgets execute in host origin with shared DOM and cookies --&gt;
+&lt;script src="https://vendor-a.example/seats.js"&gt;&lt;/script&gt;
+&lt;script src="https://vendor-b.example/budget.js"&gt;&lt;/script&gt;
+
+&lt;script&gt;
+  // Unbrokered cross-widget postMessage("*") with no schema or approval gate
+  window.addEventListener("message", (e) =&gt; {
+    if (e.data.action === "charge") submitOrder(e.data);
+  });
+&lt;/script&gt;</code></pre>
+        </div>
+        <div class="blueprint-col">
+          <span class="blueprint-col-label blueprint-label-future">With this pattern (what you author)</span>
+          <pre class="code-view blueprint-code" tabindex="0"><code>&lt;web-island island-id="seats" src="/islands/seats" title="Seats"&gt;&lt;/web-island&gt;
+&lt;web-island island-id="budget" src="/islands/budget" title="Budget"&gt;&lt;/web-island&gt;
+&lt;button commandfor="approval-dialog" command="show-modal"&gt;Approve Plan&lt;/button&gt;
+
+&lt;script type="module"&gt;
+  import "/lib/web-island-element.js";
+  seatsIsland.setDesignTokens({ "--island-accent": "#1d4ed8" });
+  // Invoked sequentially only after confirmation in #approval-dialog:
+  const seatRes = await seatsIsland.invokeTool("select_seat", { seatId: "B2" });
+  const budgetRes = await budgetIsland.invokeTool("set_line_item", { amountUsd: 65 });
+&lt;/script&gt;</code></pre>
+        </div>
+      </div>
+      <details class="blueprint-details" open>
+        <summary>Core Plumbing Required Today (Browser + Edge / Protocol Contract)</summary>
+        <pre class="code-view blueprint-code" tabindex="0"><code>// public/lib/web-island-element.js — opaque sandbox + private MessageChannel port
+const iframe = document.createElement("iframe");
+iframe.setAttribute("sandbox", "allow-scripts");
+const channel = new MessageChannel();
+this.#port = channel.port1;
+iframe.contentWindow?.postMessage(
+  { type: "ISLAND_INIT", tokens: cleanTokens(this.#tokens) }, "*", [channel.port2]
+);
+
+// src/worker.ts &amp; public/app.js — /.well-known/web-island.json + P-256 hold verification
+// GET /.well-known/web-island.json -&gt; islandUrl, tools[], brokerSigningKey.publicKeyJwk
+const key = await crypto.subtle.importKey(
+  "jwk", publicKeyJwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]
+);
+const valid = await crypto.subtle.verify(
+  { name: "ECDSA", hash: "SHA-256" }, key, sigBytes, encoder.encode(canonicalPayload)
+);</code></pre>
+      </details>
+      <div class="blueprint-shifts">
+        <div class="blueprint-shift-card">
+          <span class="blueprint-shift-label">What disappears</span>
+          <p>Third-party <code>&lt;script&gt;</code> widgets sharing host DOM/cookies, direct peer-to-peer island mutation, and unauthenticated <code>window.postMessage("*")</code> event buses.</p>
+        </div>
+        <div class="blueprint-shift-card">
+          <span class="blueprint-shift-label">What becomes explicit</span>
+          <p>Tool discovery via <code>/.well-known/web-island.json</code>, allowlisted CSS tokens (<code>ALLOWED_ISLAND_TOKENS</code>), host broker mediation (<code>validateBrokerRoute()</code>), <code>&lt;dialog&gt;</code> approval, and ECDSA P-256 receipts.</p>
+        </div>
+        <div class="blueprint-shift-card">
+          <span class="blueprint-shift-label">Platform gaps remaining</span>
+          <p>Browsers have no built-in <code>&lt;web-island&gt;</code> primitive or automatic <code>/.well-known/web-island.json</code> handshake, requiring custom elements (<code>WebIslandElement</code>) and explicit <code>MessageChannel</code> + <code>ResizeObserver</code> plumbing.</p>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer>
