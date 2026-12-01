@@ -1,4 +1,4 @@
-import { ALLOWED_ISLAND_TOKENS, ISLAND_CATALOG } from "./protocol.ts";
+import { ALLOWED_ISLAND_TOKENS, ISLAND_CATALOG, validateBrokerRoute } from "./protocol.ts";
 
 interface IsolateKeys {
   privateKey: CryptoKey;
@@ -20,6 +20,56 @@ function getSigningKeys(): Promise<IsolateKeys> {
     })();
   }
   return keysPromise;
+}
+
+const FRAME_ANCESTORS =
+  "'self' https://aifoc.us https://*.aifoc.us http://localhost:* http://127.0.0.1:*";
+
+export const APP_CSP_HEADER = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com",
+  "img-src 'self' data:",
+  "connect-src 'self'",
+  "frame-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  `frame-ancestors ${FRAME_ANCESTORS}`,
+].join("; ");
+
+export function buildIslandCsp(origin: string): string {
+  return [
+    "default-src 'none'",
+    `script-src ${origin}`,
+    `style-src ${origin}`,
+    "connect-src 'none'",
+    "object-src 'none'",
+    "form-action 'none'",
+    "base-uri 'none'",
+    `frame-ancestors 'self' ${origin} https://aifoc.us https://*.aifoc.us http://localhost:* http://127.0.0.1:*`,
+  ].join("; ");
+}
+
+function applySecurityHeaders(headers: Headers, isHtml = false): void {
+  headers.set("X-Content-Type-Options", "nosniff");
+  headers.set("Referrer-Policy", "no-referrer");
+  headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  headers.delete("X-Frame-Options");
+  if (isHtml) {
+    headers.set("Content-Security-Policy", APP_CSP_HEADER);
+  }
+}
+
+function isNoCacheAssetPath(pathname: string): boolean {
+  return (
+    pathname === "/" ||
+    pathname === "/index.html" ||
+    pathname === "/styles.css" ||
+    pathname === "/app.js" ||
+    pathname.startsWith("/lib/")
+  );
 }
 
 export default {
@@ -44,12 +94,53 @@ export default {
       return handleSignHold(request, url);
     }
 
-    if (pathname === "/islands/seats" || pathname === "/islands/budget" || pathname === "/islands/calendar") {
-      const id = pathname.slice("/islands/".length) as "seats" | "budget" | "calendar";
-      return handleIslandDocument(url, id);
+    if (pathname === "/api/check-route") {
+      return handleCheckRoute(request);
     }
 
-    return env.ASSETS.fetch(request);
+    if (pathname === "/islands/island.css") {
+      return handleIslandStyles(request);
+    }
+
+    if (pathname === "/islands/island.js") {
+      return handleIslandScript(request);
+    }
+
+    if (pathname === "/islands/seats" || pathname === "/islands/budget" || pathname === "/islands/calendar") {
+      const id = pathname.slice("/islands/".length) as "seats" | "budget" | "calendar";
+      return handleIslandDocument(request, url, id);
+    }
+
+    if (pathname === "/" || pathname === "/index.html") {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return jsonResponse({ error: "Method not allowed" }, 405);
+      }
+      const assetReq = new Request(new URL("/index.html", url.origin).toString(), {
+        method: request.method,
+        headers: request.headers,
+      });
+      const assetRes = await env.ASSETS.fetch(assetReq);
+      const headers = new Headers(assetRes.headers);
+      headers.set("Cache-Control", "no-cache");
+      applySecurityHeaders(headers, true);
+      return new Response(request.method === "HEAD" ? null : assetRes.body, {
+        status: assetRes.status,
+        statusText: assetRes.statusText,
+        headers,
+      });
+    }
+
+    const assetRes = await env.ASSETS.fetch(request);
+    const headers = new Headers(assetRes.headers);
+    applySecurityHeaders(headers, false);
+    if (isNoCacheAssetPath(pathname)) {
+      headers.set("Cache-Control", "no-cache");
+    }
+    return new Response(request.method === "HEAD" ? null : assetRes.body, {
+      status: assetRes.status,
+      statusText: assetRes.statusText,
+      headers,
+    });
   },
 };
 
@@ -60,6 +151,8 @@ function corsHeaders(extra: Record<string, string> = {}): Record<string, string>
     "Access-Control-Allow-Headers": "Content-Type",
     "Access-Control-Max-Age": "86400",
     "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
     ...extra,
   };
 }
@@ -113,6 +206,26 @@ async function handleSingleManifest(url: URL, id: string): Promise<Response> {
   });
 }
 
+async function handleCheckRoute(request: Request): Promise<Response> {
+  if (request.method !== "POST") {
+    return jsonResponse({ error: "POST required" }, 405);
+  }
+  let body: Record<string, unknown>;
+  try {
+    const raw = await request.text();
+    if (raw.length > 4096) return jsonResponse({ error: "Payload too large" }, 413);
+    body = JSON.parse(raw || "{}") as Record<string, unknown>;
+  } catch {
+    return jsonResponse({ error: "Invalid JSON" }, 400);
+  }
+
+  const fromContext = String(body.fromContext || "").slice(0, 32);
+  const targetIslandId = String(body.targetIslandId || "").slice(0, 32);
+  const toolName = String(body.toolName || "").slice(0, 64);
+  const verdict = validateBrokerRoute(fromContext, targetIslandId, toolName);
+  return jsonResponse(verdict, verdict.allowed ? 200 : 403);
+}
+
 async function handleSignHold(request: Request, url: URL): Promise<Response> {
   if (request.method !== "POST") {
     return jsonResponse({ error: "POST required" }, 405);
@@ -160,20 +273,151 @@ function bytesToBase64Url(bytes: Uint8Array): string {
   return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
 
-function handleIslandDocument(url: URL, id: "seats" | "budget" | "calendar"): Response {
-  const island = ISLAND_CATALOG[id];
-  const nonce = crypto.randomUUID().replace(/-/g, "");
-  const csp = [
-    "default-src 'none'",
-    `script-src 'nonce-${nonce}'`,
-    "style-src 'unsafe-inline'",
-    "connect-src 'self'",
-    "form-action 'none'",
-    "base-uri 'none'",
-  ].join("; ");
+function handleIslandStyles(request: Request): Response {
+  const css = `:root {
+  --island-bg: #ffffff;
+  --island-fg: #161614;
+  --island-accent: #1d4ed8;
+  --island-radius: 6px;
+  --island-font: system-ui, -apple-system, sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 10px;
+  background: var(--island-bg);
+  color: var(--island-fg);
+  font-family: var(--island-font);
+  font-size: 13px;
+}
+.shell {
+  border: 1px solid rgba(120, 113, 108, 0.35);
+  border-radius: var(--island-radius);
+  padding: 10px;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  font-size: 11.5px;
+  opacity: 0.9;
+}
+.pub { font-family: monospace; font-size: 11px; overflow-wrap: anywhere; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.grid-col { display: grid; gap: 6px; }
+button.choice {
+  cursor: pointer;
+  border: 1px solid rgba(120, 113, 108, 0.4);
+  border-radius: var(--island-radius);
+  padding: 7px 8px;
+  background: transparent;
+  color: var(--island-fg);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+}
+button.choice[aria-pressed="true"] {
+  background: var(--island-accent);
+  color: #ffffff;
+  border-color: var(--island-accent);
+}
+button.choice:focus-visible {
+  outline: 2px solid var(--island-accent);
+  outline-offset: 2px;
+}
+.bar-track {
+  width: 100%;
+  height: 10px;
+  background: rgba(120, 113, 108, 0.25);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+.bar-fill {
+  height: 100%;
+  background: var(--island-accent);
+  transition: width 160ms ease;
+}
+.kv { font-size: 12px; margin-bottom: 8px; overflow-wrap: anywhere; }
+.foot {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(120, 113, 108, 0.3);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  opacity: 0.85;
+}
+`;
+  return new Response(request.method === "HEAD" ? null : css, {
+    status: 200,
+    headers: {
+      "Content-Type": "text/css; charset=utf-8",
+      "Cache-Control": "no-cache",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+}
 
-  const widgetScriptById = {
-    seats: `
+function handleIslandScript(request: Request): Response {
+  const js = `(() => {
+  const islandId = document.body.dataset.islandId || "seats";
+  const ALLOWED_TOKENS = new Set(${JSON.stringify(ALLOWED_ISLAND_TOKENS)});
+  let hostPort = null;
+  let activeObserver = null;
+  let lastHeight = 0;
+
+  let parentIsolated = "DOM isolated (SecurityError)";
+  try {
+    void window.parent.document.title;
+    parentIsolated = "UNEXPECTED HOST ACCESS";
+  } catch {}
+  const isoEl = document.getElementById("iso-check");
+  if (isoEl) isoEl.textContent = parentIsolated;
+
+  function emitHost(type, payload) {
+    if (hostPort) hostPort.postMessage({ type, ...payload });
+  }
+
+  function applyTokens(tokens) {
+    if (!tokens || typeof tokens !== "object") return;
+    for (const [k, v] of Object.entries(tokens)) {
+      if (!ALLOWED_TOKENS.has(k)) continue;
+      const clean = String(v).trim().slice(0, 64);
+      if (/^[a-zA-Z0-9#(),.%'"\\s-]+$/.test(clean)) {
+        document.documentElement.style.setProperty(k, clean);
+      }
+    }
+  }
+
+  function probePeerIsolation() {
+    let parentDomError = null;
+    let peerFrameError = null;
+    try {
+      void window.parent.document.title;
+    } catch (err) {
+      parentDomError = err && err.name ? err.name : "SecurityError";
+    }
+    try {
+      void window.parent.frames[1].document.title;
+    } catch (err) {
+      peerFrameError = err && err.name ? err.name : "SecurityError";
+    }
+    return {
+      islandId,
+      origin: window.origin,
+      parentDomAccess: parentDomError ? "BLOCKED:" + parentDomError : "ALLOWED",
+      peerFrameAccess: peerFrameError ? "BLOCKED:" + peerFrameError : "ALLOWED"
+    };
+  }
+
+  function createWidget(id) {
+    if (id === "seats") {
       const SEATS = [
         { id: "A1", priceUsd: 45, open: true },
         { id: "A2", priceUsd: 45, open: true },
@@ -205,7 +449,7 @@ function handleIslandDocument(url: URL, id: "seats" | "budget" | "calendar"): Re
       function runTool(tool, args) {
         if (tool === "list_seats") return { seats: SEATS, selected: current };
         if (tool === "select_seat") {
-          const hit = SEATS.find((x) => x.id === String(args && args.seatId || ""));
+          const hit = SEATS.find((x) => x.id === String((args && args.seatId) || ""));
           if (!hit) return { ok: false, error: "Seat not found" };
           current = hit;
           renderWidget();
@@ -214,8 +458,10 @@ function handleIslandDocument(url: URL, id: "seats" | "budget" | "calendar"): Re
         }
         return { error: "Unsupported tool: " + tool };
       }
-    `,
-    budget: `
+      return { renderWidget, runTool };
+    }
+
+    if (id === "budget") {
       let capUsd = 200;
       let stagedLabel = "Seat Hold (None)";
       let stagedAmount = 0;
@@ -257,125 +503,112 @@ function handleIslandDocument(url: URL, id: "seats" | "budget" | "calendar"): Re
         }
         return { error: "Unsupported tool: " + tool };
       }
-    `,
-    calendar: `
-      const SLOTS = ["2026-12-10T09:30Z", "2026-12-10T14:00Z", "2026-12-11T10:00Z"];
-      let selectedSlot = SLOTS[0];
-      function renderWidget() {
-        const body = document.getElementById("widget-root");
-        while (body.firstChild) body.removeChild(body.firstChild);
-        const grid = document.createElement("div");
-        grid.className = "grid-col";
-        for (const slot of SLOTS) {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "choice";
-          btn.setAttribute("aria-pressed", String(slot === selectedSlot));
-          btn.textContent = slot;
-          btn.addEventListener("click", () => {
-            selectedSlot = slot;
-            renderWidget();
-            emitHost("ISLAND_EVENT", { islandId: "calendar", event: "slot_selected", slotIso: selectedSlot });
-          });
-          grid.appendChild(btn);
-        }
-        body.appendChild(grid);
-        document.getElementById("summary-line").textContent = "Hold slot: " + selectedSlot;
-      }
-      function runTool(tool, args) {
-        if (tool === "list_slots") return { slots: SLOTS, selectedSlot };
-        if (tool === "reserve_slot") {
-          const target = String((args && args.slotIso) || "");
-          if (!SLOTS.includes(target)) return { ok: false, error: "Slot unavailable" };
-          selectedSlot = target;
+      return { renderWidget, runTool };
+    }
+
+    const SLOTS = ["2026-12-10T09:30Z", "2026-12-10T14:00Z", "2026-12-11T10:00Z"];
+    let selectedSlot = SLOTS[0];
+    function renderWidget() {
+      const body = document.getElementById("widget-root");
+      while (body.firstChild) body.removeChild(body.firstChild);
+      const grid = document.createElement("div");
+      grid.className = "grid-col";
+      for (const slot of SLOTS) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "choice";
+        btn.setAttribute("aria-pressed", String(slot === selectedSlot));
+        btn.textContent = slot;
+        btn.addEventListener("click", () => {
+          selectedSlot = slot;
           renderWidget();
           emitHost("ISLAND_EVENT", { islandId: "calendar", event: "slot_selected", slotIso: selectedSlot });
-          return { ok: true, selectedSlot };
-        }
-        return { error: "Unsupported tool: " + tool };
+        });
+        grid.appendChild(btn);
       }
-    `,
-  };
+      body.appendChild(grid);
+      document.getElementById("summary-line").textContent = "Hold slot: " + selectedSlot;
+    }
+    function runTool(tool, args) {
+      if (tool === "list_slots") return { slots: SLOTS, selectedSlot };
+      if (tool === "reserve_slot") {
+        const target = String((args && args.slotIso) || "");
+        if (!SLOTS.includes(target)) return { ok: false, error: "Slot unavailable" };
+        selectedSlot = target;
+        renderWidget();
+        emitHost("ISLAND_EVENT", { islandId: "calendar", event: "slot_selected", slotIso: selectedSlot });
+        return { ok: true, selectedSlot };
+      }
+      return { error: "Unsupported tool: " + tool };
+    }
+    return { renderWidget, runTool };
+  }
+
+  const widget = createWidget(islandId);
+
+  window.addEventListener("message", (event) => {
+    if (event.data && event.data.type === "ISLAND_INIT" && event.ports && event.ports[0]) {
+      hostPort = event.ports[0];
+      if (event.data.tokens) applyTokens(event.data.tokens);
+
+      hostPort.onmessage = (msgEvt) => {
+        const msg = msgEvt.data || {};
+        if (msg.type === "UPDATE_TOKENS") {
+          applyTokens(msg.tokens);
+        } else if (msg.type === "INVOKE_TOOL") {
+          const result = widget.runTool(String(msg.tool || ""), msg.args || {});
+          emitHost("TOOL_RESULT", { callId: msg.callId, tool: msg.tool, result });
+        } else if (msg.type === "PROBE_PEER") {
+          const result = probePeerIsolation();
+          emitHost("PEER_PROBE_RESULT", { callId: msg.callId, result });
+        }
+      };
+
+      if (activeObserver) activeObserver.disconnect();
+      const measure = () => Math.ceil(document.body.scrollHeight) + 4;
+      lastHeight = measure();
+      activeObserver = new ResizeObserver(() => {
+        const nextHeight = measure();
+        if (nextHeight !== lastHeight) {
+          lastHeight = nextHeight;
+          emitHost("ISLAND_RESIZE", { height: nextHeight });
+        }
+      });
+      activeObserver.observe(document.body);
+      emitHost("ISLAND_READY", { islandId, height: lastHeight });
+    }
+  });
+
+  widget.renderWidget();
+})();
+`;
+  return new Response(request.method === "HEAD" ? null : js, {
+    status: 200,
+    headers: {
+      "Content-Type": "application/javascript; charset=utf-8",
+      "Cache-Control": "no-cache",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+}
+
+function handleIslandDocument(
+  request: Request,
+  url: URL,
+  id: "seats" | "budget" | "calendar",
+): Response {
+  const island = ISLAND_CATALOG[id];
+  const csp = buildIslandCsp(url.origin);
 
   const html = `<!doctype html>
 <html lang="en">
-<meta charset="utf-8">
-<title>${island.title}</title>
-<style>
-  :root {
-    --island-bg: #ffffff;
-    --island-fg: #161614;
-    --island-accent: #1d4ed8;
-    --island-radius: 6px;
-    --island-font: system-ui, -apple-system, sans-serif;
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    padding: 10px;
-    background: var(--island-bg);
-    color: var(--island-fg);
-    font-family: var(--island-font);
-    font-size: 13px;
-  }
-  .shell {
-    border: 1px solid rgba(120, 113, 108, 0.35);
-    border-radius: var(--island-radius);
-    padding: 10px;
-  }
-  .head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 6px;
-    margin-bottom: 8px;
-    font-size: 11.5px;
-    opacity: 0.85;
-  }
-  .pub { font-family: monospace; font-size: 11px; }
-  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-  .grid-col { display: grid; gap: 6px; }
-  button.choice {
-    cursor: pointer;
-    border: 1px solid rgba(120, 113, 108, 0.4);
-    border-radius: var(--island-radius);
-    padding: 7px 8px;
-    background: transparent;
-    color: var(--island-fg);
-    font: inherit;
-    font-weight: 600;
-    text-align: left;
-  }
-  button.choice[aria-pressed="true"] {
-    background: var(--island-accent);
-    color: #ffffff;
-    border-color: var(--island-accent);
-  }
-  .bar-track {
-    width: 100%;
-    height: 10px;
-    background: rgba(120, 113, 108, 0.25);
-    border-radius: 999px;
-    overflow: hidden;
-    margin-bottom: 6px;
-  }
-  .bar-fill {
-    height: 100%;
-    background: var(--island-accent);
-    transition: width 160ms ease;
-  }
-  .kv { font-size: 12px; margin-bottom: 8px; }
-  .foot {
-    margin-top: 8px;
-    padding-top: 6px;
-    border-top: 1px dashed rgba(120, 113, 108, 0.3);
-    display: flex;
-    justify-content: space-between;
-    font-size: 11px;
-    opacity: 0.8;
-  }
-</style>
-<body>
+<head>
+  <meta charset="utf-8">
+  <title>${island.title}</title>
+  <link rel="stylesheet" href="${url.origin}/islands/island.css">
+  <script src="${url.origin}/islands/island.js" defer></script>
+</head>
+<body data-island-id="${id}">
   <div class="shell">
     <div class="head">
       <strong>${island.title}</strong>
@@ -387,72 +620,17 @@ function handleIslandDocument(url: URL, id: "seats" | "budget" | "calendar"): Re
       <span id="iso-check">Checking parent...</span>
     </div>
   </div>
-  <script nonce="${nonce}">
-    const ALLOWED_TOKENS = new Set(${JSON.stringify(ALLOWED_ISLAND_TOKENS)});
-    let hostPort = null;
-
-    let parentIsolated = "DOM isolated (SecurityError)";
-    try {
-      void window.parent.document.title;
-      parentIsolated = "UNEXPECTED HOST ACCESS";
-    } catch {}
-    document.getElementById("iso-check").textContent = parentIsolated;
-
-    function emitHost(type, payload) {
-      if (hostPort) hostPort.postMessage({ type, ...payload });
-    }
-
-    function applyTokens(tokens) {
-      if (!tokens || typeof tokens !== "object") return;
-      for (const [k, v] of Object.entries(tokens)) {
-        if (!ALLOWED_TOKENS.has(k)) continue;
-        const clean = String(v).trim().slice(0, 64);
-        if (/^[a-zA-Z0-9#(),.%'"\\s-]+$/.test(clean)) {
-          document.documentElement.style.setProperty(k, clean);
-        }
-      }
-    }
-
-    ${widgetScriptById[id]}
-
-    window.addEventListener("message", (event) => {
-      if (event.data && event.data.type === "ISLAND_INIT" && event.ports && event.ports[0]) {
-        hostPort = event.ports[0];
-        if (event.data.tokens) applyTokens(event.data.tokens);
-
-        hostPort.onmessage = (msgEvt) => {
-          const msg = msgEvt.data || {};
-          if (msg.type === "UPDATE_TOKENS") {
-            applyTokens(msg.tokens);
-          } else if (msg.type === "INVOKE_TOOL") {
-            const result = runTool(String(msg.tool || ""), msg.args || {});
-            emitHost("TOOL_RESULT", { callId: msg.callId, tool: msg.tool, result });
-          }
-        };
-
-        const ro = new ResizeObserver(() => {
-          const height = Math.ceil(document.documentElement.getBoundingClientRect().height) + 4;
-          emitHost("ISLAND_RESIZE", { height });
-        });
-        ro.observe(document.body);
-        emitHost("ISLAND_READY", {
-          islandId: ${JSON.stringify(id)},
-          height: Math.ceil(document.documentElement.getBoundingClientRect().height) + 4
-        });
-      }
-    });
-
-    renderWidget();
-  </script>
 </body>
 </html>`;
 
-  return new Response(html, {
+  return new Response(request.method === "HEAD" ? null : html, {
     status: 200,
     headers: {
       "Content-Type": "text/html; charset=utf-8",
-      "Cache-Control": "no-store",
+      "Cache-Control": "no-cache",
       "Content-Security-Policy": csp,
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "no-referrer",
     },
   });
 }

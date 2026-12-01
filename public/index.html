@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>&lt;web-island&gt; Multi-Origin Host Shell — Composable Agent UI Broker</title>
+  <title>&lt;web-island&gt; Multi-Origin Host Shell — Composable UI Broker</title>
   <meta name="description" content="Multi-origin <web-island> host shell discovering /.well-known/web-island/*.json manifests, pushing design tokens over MessageChannel, and mediating cross-island workflows through explicit dialog approval.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,57 +16,190 @@
       <div class="eyebrow-row">
         <div class="breadcrumb-links">
           <span>Platform Probe 03</span>
-          <a href="https://aifoc.us/embedding/" target="_blank" rel="noopener">Essay: Embedding Composability</a>
-          <a href="https://github.com/PaulKinlan/web-island-host-shell" target="_blank" rel="noopener">GitHub Source</a>
-          <a href="/.well-known/web-island.json" target="_blank" rel="noopener">/.well-known/web-island.json</a>
+          <a href="https://aifoc.us/embedding/" target="_blank" rel="noopener noreferrer">Essay: Embedding</a>
+          <a href="https://aifoc.us/extensible-web-apps/" target="_blank" rel="noopener noreferrer">Essay: Extensible Web Apps</a>
+          <a href="https://aifoc.us/webmcp-is-the-new-web-intents/" target="_blank" rel="noopener noreferrer">Essay: WebMCP</a>
+          <a href="https://github.com/PaulKinlan/web-island-host-shell" target="_blank" rel="noopener noreferrer">GitHub Source</a>
+          <a href="/.well-known/web-island.json" target="_blank" rel="noopener noreferrer">/.well-known/web-island.json</a>
         </div>
         <div class="pill">3 Opaque Sandboxes · 1 Host Broker</div>
       </div>
       <h1>&lt;web-island&gt; Multi-Origin Host Shell</h1>
       <p class="hero-thesis">
-        <strong>What this explores:</strong> How a browser shell or assistant composes three separate publisher widgets (Seats, Budget, Calendar) simultaneously. Each <code>&lt;web-island&gt;</code> executes inside <code>sandbox="allow-scripts"</code> (zero parent DOM access, zero direct peer access) while sharing allowlisted theme tokens and mediating cross-island tool actions exclusively through a human-approved Host Broker.
+        <strong>Hypothesis:</strong> Combining <code>/.well-known/web-island.json</code> discovery, <code>sandbox="allow-scripts"</code>, <code>MessageChannel</code> theme and size negotiation, explicit <code>&lt;dialog&gt;</code> batch confirmation, and ECDSA P-256 receipts enables multi-origin UI composition without granting widgets ambient host authority.
       </p>
     </div>
   </header>
 
   <main>
-    <section class="why-callout" aria-label="Why this lab exists and what it is useful for">
+    <section class="why-callout" aria-label="Problem statement, hypothesis signals, and starting steps">
       <div class="why-callout-grid">
         <div class="why-callout-item">
           <span class="why-label">Why this exists</span>
-          <p>Chat UIs and portals often need to embed live multi-origin widgets without giving third-party UI widgets direct access to host DOM, cookies, or unrestricted side effects.</p>
+          <p>Portals and conversational shells need live interactive widgets from separate origins without granting third-party scripts access to host DOM, cookies, or unapproved actions.</p>
         </div>
         <div class="why-callout-item">
-          <span class="why-label">What it is good for</span>
-          <p>Testing a <code>&lt;web-island&gt;</code> host shell using <code>/.well-known/web-island.json</code> manifest discovery, <code>MessageChannel</code> theme/size syncing, host <code>&lt;dialog&gt;</code> batch approval, and signed ECDSA action receipts.</p>
+          <span class="why-label">Confirm vs. falsify</span>
+          <p><strong>Confirm:</strong> all 3 islands sync tokens and geometry over <code>MessageChannel</code>, require <code>&lt;dialog&gt;</code> confirmation for batched WebMCP calls, and verify ECDSA receipts. <strong>Falsify:</strong> <code>ResizeObserver</code> ping-pong or handshake latency degrades responsiveness inside double-isolated frames.</p>
         </div>
         <div class="why-callout-item">
           <span class="why-label">What to try first</span>
-          <p>Interact across <strong>Island 1 · Venue Seats</strong>, <strong>Island 2 · Team Budget</strong>, and <strong>Island 3 · Availability</strong>, click <strong>Orchestrate 3-Island Booking (Open Approval Gate)</strong> and <strong>Approve &amp; Execute Workflow</strong> in the confirmation dialog, then inspect <strong>1. Live MessageChannel Packet Wire</strong>.</p>
+          <p>Switch <strong>Host Design Tokens</strong>, click a seat in <strong>Island 1</strong> to observe host-mediated budget updates, click <strong>Orchestrate 3-Island Booking</strong> to approve in <code>&lt;dialog&gt;</code>, then run <strong>Tamper 1 Byte</strong> and <strong>Probe Unbrokered Peer Call</strong>.</p>
         </div>
       </div>
     </section>
+
     <nav class="lab-jump-bar" aria-label="Quick section navigation">
-      <a class="jump-pill jump-pill-code" href="#developer-code">&lt;/&gt; Code &amp; Page Setup</a>
-      <a class="jump-pill jump-pill-demo" href="#live-demo">&#9654; Skip to Live Interactive Demo</a>
+      <a class="jump-pill jump-pill-demo" href="#live-demo">&#9654; Live Interactive Demo</a>
+      <a class="jump-pill jump-pill-code" href="#developer-code">&lt;/&gt; How This Is Set Up</a>
     </nav>
-    <section id="developer-code" class="dev-blueprint" aria-label="Developer code and future of web development blueprint">
+
+    <div id="live-demo" class="live-demo-anchor" tabindex="-1"></div>
+
+    <div class="guide-band">
+      <div class="panel panel-flush">
+        <h2>How This Works &amp; 3 Things To Try</h2>
+        <p class="lead">The Custom Element <code>&lt;web-island&gt;</code> mounts an isolated iframe, transfers a private <code>MessageChannel</code> port, pushes allowlisted CSS custom properties, syncs intrinsic height via <code>ResizeObserver</code>, and routes JSON tool invocations only when the host broker approves.</p>
+        <ol class="experiments-list">
+          <li><strong>Restyle all 3 opaque sandboxes simultaneously:</strong> Switch <em>Host Design Tokens</em> between <em>Archival Light</em>, <em>Deep Slate</em>, and <em>Warm Amber</em> and observe allowlisted token frames in the wire inspector.</li>
+          <li><strong>Click inside Seat Inventory:</strong> Selecting a seat in Island 1 emits an <code>ISLAND_EVENT</code> to the Host Broker, which invokes <code>budget.set_line_item()</code> without islands sharing DOM or ports.</li>
+          <li><strong>Run the 3-Island Orchestrated Plan:</strong> Click <em>Orchestrate 3-Island Booking</em> to open the native <code>&lt;dialog&gt;</code> confirmation gate, verify the signed ECDSA P-256 hold receipt, and test 1-byte tampering + peer-access blocking.</li>
+        </ol>
+      </div>
+
+      <div class="panel panel-flush">
+        <h2>Hub-and-Spoke Broker Architecture</h2>
+        <div class="diagram-wrap">
+          <svg viewBox="0 0 560 175" width="100%" aria-label="Host broker topology">
+            <rect x="130" y="10" width="300" height="52" rx="6" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5" />
+            <text x="280" y="32" text-anchor="middle" font-family="Inter, sans-serif" font-size="11.5" font-weight="700" fill="#1e3a8a">Host Broker + Approval &lt;dialog&gt;</text>
+            <text x="280" y="49" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#1d4ed8">Routes tokens + mediates WebMCP invokeTool()</text>
+
+            <line x1="175" y1="62" x2="90" y2="104" stroke="#78716c" stroke-width="1.5" />
+            <line x1="280" y1="62" x2="280" y2="104" stroke="#78716c" stroke-width="1.5" />
+            <line x1="385" y1="62" x2="470" y2="104" stroke="#78716c" stroke-width="1.5" />
+
+            <rect x="12" y="106" width="160" height="58" rx="6" fill="#ffffff" stroke="#cfc8b8" />
+            <text x="92" y="128" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#161614">Island 1: Seats</text>
+            <text x="92" y="146" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#57534e">sandbox=allow-scripts</text>
+
+            <rect x="200" y="106" width="160" height="58" rx="6" fill="#ffffff" stroke="#cfc8b8" />
+            <text x="280" y="128" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#161614">Island 2: Budget</text>
+            <text x="280" y="146" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#57534e">sandbox=allow-scripts</text>
+
+            <rect x="388" y="106" width="160" height="58" rx="6" fill="#ffffff" stroke="#cfc8b8" />
+            <text x="468" y="128" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#161614">Island 3: Calendar</text>
+            <text x="468" y="146" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#57534e">sandbox=allow-scripts</text>
+
+            <text x="186" y="138" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="#b91c1c">X</text>
+            <text x="374" y="138" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="#b91c1c">X</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="workspace-split">
+      <div class="workspace-main">
+        <div class="panel">
+          <div class="controls">
+            <label for="token-theme"><strong>Host Design Tokens:</strong></label>
+            <select id="token-theme">
+              <option value="archival">Archival Light (--island-accent: #1d4ed8)</option>
+              <option value="slate">Deep Slate (--island-bg: #161d2f)</option>
+              <option value="amber">Warm Amber (--island-accent: #b45309)</option>
+            </select>
+            <button type="button" id="btn-open-approval" commandfor="approval-dialog" command="show-modal" class="action">
+              Orchestrate 3-Island Booking (Open Approval Gate)
+            </button>
+          </div>
+          <div id="broker-status" class="lead" aria-live="polite">Initializing 3 &lt;web-island&gt; sandboxes over MessageChannel...</div>
+          <div id="telemetry-bar" class="telemetry-bar" aria-live="polite"></div>
+
+          <div class="islands-grid">
+            <div class="panel panel-subtle panel-flush">
+              <h3>Island 1 · Venue Seats</h3>
+              <web-island island-id="seats" src="/islands/seats" title="Venue Seat Inventory"></web-island>
+            </div>
+
+            <div class="panel panel-subtle panel-flush">
+              <h3>Island 2 · Team Budget</h3>
+              <web-island island-id="budget" src="/islands/budget" title="Expense Cap Tracker"></web-island>
+            </div>
+
+            <div class="panel panel-subtle panel-flush">
+              <h3>Island 3 · Availability</h3>
+              <web-island island-id="calendar" src="/islands/calendar" title="Session Slot Hold"></web-island>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Brokered ECDSA P-256 Hold Receipt &amp; Isolation Probes</h3>
+          <p class="lead">Generated only after explicit confirmation in <code>&lt;dialog&gt;</code>, then verified locally in the browser using <code>crypto.subtle.verify()</code>.</p>
+          <div class="controls">
+            <span id="hold-verify-badge" class="badge badge-warn" aria-live="polite">Awaiting approved workflow execution</span>
+            <button type="button" id="btn-tamper-hold" class="secondary" disabled>Tamper 1 Byte &amp; Re-Verify</button>
+            <button type="button" id="btn-test-direct-deny" class="secondary">Probe Unbrokered Peer Call (Sandbox + API)</button>
+          </div>
+          <pre class="code-view code-view-framed" tabindex="0"><code id="hold-receipt-pre" data-lang="json">No booking hold signed yet.</code></pre>
+        </div>
+      </div>
+
+      <aside class="inspector-pane" aria-label="MessageChannel wire and manifest inspector">
+        <h2>Code &amp; Wire Inspector</h2>
+        <p class="inspector-sub">Real-time <code>MessageChannel</code> traffic, live <code>&lt;web-island&gt;</code> element implementation, and discovery manifests. <a class="inspector-link" href="https://github.com/PaulKinlan/web-island-host-shell/blob/main/public/lib/web-island-element.js" target="_blank" rel="noopener noreferrer">View web-island-element.js</a></p>
+
+        <details class="wire-section" name="shell-wire" open>
+          <summary>1. Live MessageChannel Packet Wire</summary>
+          <pre class="code-view" tabindex="0"><code id="wire-log-pre" data-lang="wire">Initializing islands...</code></pre>
+        </details>
+
+        <details class="wire-section" name="shell-wire">
+          <summary>2. /.well-known/web-island.json Registry</summary>
+          <pre class="code-view" tabindex="0"><code id="manifest-pre" data-lang="json">Loading discovery manifest...</code></pre>
+        </details>
+
+        <details class="wire-section" name="shell-wire">
+          <summary>3. &lt;web-island&gt; Custom Element Code</summary>
+          <pre class="code-view" tabindex="0"><code id="element-code-pre" data-lang="js"></code></pre>
+        </details>
+      </aside>
+    </div>
+
+    <dialog id="approval-dialog">
+      <h2 class="dialog-title">Approve Coordinated Cross-Island Plan?</h2>
+      <p class="lead">The Host Broker will invoke one WebMCP tool inside each isolated <code>&lt;web-island&gt;</code> in sequence, then request a cryptographic hold signature from <code>/api/sign-hold</code>:</p>
+      <ol class="dialog-steps">
+        <li><code>seats.invokeTool("select_seat", { seatId: "B2" })</code></li>
+        <li><code>budget.invokeTool("set_line_item", { label: "Seat B2", amountUsd: 65 })</code></li>
+        <li><code>calendar.invokeTool("reserve_slot", { slotIso: "2026-12-10T09:30Z" })</code></li>
+        <li><code>POST /api/sign-hold</code> -&gt; verify via <code>crypto.subtle.verify()</code></li>
+      </ol>
+      <div class="controls dialog-actions">
+        <button type="button" id="btn-cancel-dialog" commandfor="approval-dialog" command="close" class="secondary">Cancel</button>
+        <button type="button" id="btn-confirm-plan" class="action">Approve &amp; Execute Workflow</button>
+      </div>
+    </dialog>
+
+    <section id="developer-code" class="dev-blueprint" aria-label="How this is set up and developer code blueprint">
       <div class="blueprint-header">
-        <span class="blueprint-eyebrow">Developer Code &amp; Future of Web Development</span>
+        <span class="blueprint-eyebrow">How This Is Set Up</span>
         <h2>What You Actually Write With This Pattern</h2>
         <p class="blueprint-intro">Replacing third-party script tags and untyped <code>window.postMessage</code> broadcasts with <code>/.well-known/web-island.json</code> manifest discovery, opaque <code>&lt;web-island&gt;</code> sandboxes over <code>MessageChannel</code>, native <code>&lt;dialog&gt;</code> batch approval, and ECDSA P-256 receipts.</p>
         <div class="blueprint-files" aria-label="Real implementation source files">
           <span class="blueprint-files-label">Real source files:</span>
           <a class="blueprint-file-link" href="https://github.com/PaulKinlan/web-island-host-shell/blob/main/public/index.html" target="_blank" rel="noopener noreferrer">public/index.html</a>
           <a class="blueprint-file-link" href="https://github.com/PaulKinlan/web-island-host-shell/blob/main/public/lib/web-island-element.js" target="_blank" rel="noopener noreferrer">public/lib/web-island-element.js</a>
+          <a class="blueprint-file-link" href="https://github.com/PaulKinlan/web-island-host-shell/blob/main/public/lib/syntax-highlight.js" target="_blank" rel="noopener noreferrer">public/lib/syntax-highlight.js</a>
           <a class="blueprint-file-link" href="https://github.com/PaulKinlan/web-island-host-shell/blob/main/public/app.js" target="_blank" rel="noopener noreferrer">public/app.js</a>
+          <a class="blueprint-file-link" href="https://github.com/PaulKinlan/web-island-host-shell/blob/main/src/protocol.ts" target="_blank" rel="noopener noreferrer">src/protocol.ts</a>
           <a class="blueprint-file-link" href="https://github.com/PaulKinlan/web-island-host-shell/blob/main/src/worker.ts" target="_blank" rel="noopener noreferrer">src/worker.ts</a>
         </div>
       </div>
       <div class="blueprint-compare">
         <div class="blueprint-col">
           <span class="blueprint-col-label blueprint-label-today">Today's pattern (the friction)</span>
-          <pre class="code-view blueprint-code" tabindex="0"><code>&lt;!-- Third-party widgets execute in host origin with shared DOM and cookies --&gt;
+          <pre class="code-view blueprint-code" tabindex="0"><code data-lang="js">&lt;!-- Third-party widgets execute in host origin with shared DOM and cookies --&gt;
 &lt;script src="https://vendor-a.example/seats.js"&gt;&lt;/script&gt;
 &lt;script src="https://vendor-b.example/budget.js"&gt;&lt;/script&gt;
 
@@ -79,7 +212,7 @@
         </div>
         <div class="blueprint-col">
           <span class="blueprint-col-label blueprint-label-future">With this pattern (what you author)</span>
-          <pre class="code-view blueprint-code" tabindex="0"><code>&lt;web-island island-id="seats" src="/islands/seats" title="Seats"&gt;&lt;/web-island&gt;
+          <pre class="code-view blueprint-code" tabindex="0"><code data-lang="js">&lt;web-island island-id="seats" src="/islands/seats" title="Seats"&gt;&lt;/web-island&gt;
 &lt;web-island island-id="budget" src="/islands/budget" title="Budget"&gt;&lt;/web-island&gt;
 &lt;button commandfor="approval-dialog" command="show-modal"&gt;Approve Plan&lt;/button&gt;
 
@@ -94,8 +227,8 @@
       </div>
       <details class="blueprint-details blueprint-setup" open>
         <summary>Complete Page Setup: Real Definition, HTML Markup &amp; Wiring</summary>
-        <p class="blueprint-setup-note">End-to-end wiring from <code>public/index.html</code>, <code>src/worker.ts</code>, <code>public/lib/web-island-element.js</code>, and <code>public/app.js</code>: the host page mounts three isolated <code>&lt;web-island&gt;</code> custom elements plus a modal <code>&lt;dialog&gt;</code> approval gate, discovers island capabilities from <code>/.well-known/web-island.json</code>, routes <code>invokeTool()</code> calls over private <code>MessageChannel</code> ports, and verifies <code>/api/sign-hold</code> receipts via WebCrypto ECDSA P-256.</p>
-        <pre class="code-view blueprint-code" tabindex="0"><code>&lt;!-- 1. Page HTML Setup (public/index.html) --&gt;
+        <p class="blueprint-setup-note">End-to-end wiring from <code>public/index.html</code>, <code>src/worker.ts</code>, <code>public/lib/web-island-element.js</code>, and <code>public/app.js</code>: the host mounts three opaque <code>&lt;web-island&gt;</code> custom elements plus a modal <code>&lt;dialog&gt;</code> approval gate, discovers capabilities from <code>/.well-known/web-island.json</code>, routes <code>invokeTool()</code> calls over private <code>MessageChannel</code> ports, and verifies <code>/api/sign-hold</code> receipts via WebCrypto ECDSA P-256.</p>
+        <pre class="code-view blueprint-code" tabindex="0"><code data-lang="js">&lt;!-- 1. Page HTML Setup (public/index.html) --&gt;
 &lt;web-island island-id="seats" src="/islands/seats" title="Venue Seat Inventory"&gt;&lt;/web-island&gt;
 &lt;web-island island-id="budget" src="/islands/budget" title="Expense Cap Tracker"&gt;&lt;/web-island&gt;
 &lt;web-island island-id="calendar" src="/islands/calendar" title="Session Slot Hold"&gt;&lt;/web-island&gt;
@@ -103,34 +236,12 @@
 &lt;dialog id="approval-dialog"&gt;&lt;button type="button" id="btn-confirm-plan"&gt;Approve &amp;amp; Execute Workflow&lt;/button&gt;&lt;/dialog&gt;
 &lt;script type="module" src="/app.js"&gt;&lt;/script&gt;
 
-// 2. Concrete /.well-known/web-island.json Manifest JSON (emitted verbatim by src/worker.ts)
-{
-  "schema": "https://aifoc.us/schemas/web-island-shell-v1",
-  "hostOrigin": "https://host.example",
-  "sandboxPolicy": "allow-scripts",
-  "channelProtocol": "web-island-messagechannel-v1",
-  "allowedDesignTokens": ["--island-bg", "--island-fg", "--island-accent", "--island-radius", "--island-font"],
-  "islands": [
-    {
-      "id": "seats", "title": "Venue Seat Inventory", "publisherLabel": "tickets.publisher-a.example",
-      "manifestUrl": "https://host.example/.well-known/web-island/seats.json", "islandUrl": "https://host.example/islands/seats",
-      "tools": [{ "name": "list_seats", "description": "Return seat inventory and pricing.", "params": [] }, { "name": "select_seat", "description": "Select seat ID (A1, A2, B1, B2).", "params": ["seatId"] }]
-    },
-    {
-      "id": "budget", "title": "Expense Cap &amp; Split Calculator", "publisherLabel": "finance.publisher-b.example",
-      "manifestUrl": "https://host.example/.well-known/web-island/budget.json", "islandUrl": "https://host.example/islands/budget",
-      "tools": [{ "name": "get_budget", "description": "Return remaining team budget.", "params": [] }, { "name": "set_line_item", "description": "Stage a pending ticket expense against cap.", "params": ["label", "amountUsd"] }]
-    },
-    {
-      "id": "calendar", "title": "Availability Hold Calendar", "publisherLabel": "schedule.publisher-c.example",
-      "manifestUrl": "https://host.example/.well-known/web-island/calendar.json", "islandUrl": "https://host.example/islands/calendar",
-      "tools": [{ "name": "list_slots", "description": "Return available session holds.", "params": [] }, { "name": "reserve_slot", "description": "Select a tentative session slot.", "params": ["slotIso"] }]
-    }
-  ],
-  "brokerSigningKey": { "algorithm": "ECDSA-P256-SHA256", "publicKeyJwk": { "kty": "EC", "crv": "P-256", "x": "&lt;b64u&gt;", "y": "&lt;b64u&gt;" } }
-}
+// 2. Discovery Manifest &amp; Strict Island CSP (src/worker.ts)
+// GET /.well-known/web-island.json -&gt; schema, sandboxPolicy: "allow-scripts", allowedDesignTokens[], islands[], brokerSigningKey
+// Island documents serve external /islands/island.js &amp; /islands/island.css with zero inline script/style:
+// Content-Security-Policy: default-src 'none'; script-src &lt;origin&gt;; style-src &lt;origin&gt;; connect-src 'none';
 
-// 3. MessageChannel Handshake &amp; ECDSA P-256 Receipt Verification (public/lib/web-island-element.js &amp; public/app.js)
+// 3. MessageChannel Handshake, Policy Check &amp; ECDSA P-256 Receipt Verification
 const channel = new MessageChannel(); // inside WebIslandElement.#handshake()
 this.#port = channel.port1;
 iframe.contentWindow?.postMessage({ type: "ISLAND_INIT", tokens: this.#tokens }, "*", [channel.port2]);
@@ -138,13 +249,17 @@ iframe.contentWindow?.postMessage({ type: "ISLAND_INIT", tokens: this.#tokens },
 const seatRes = await seatsIsland.invokeTool("select_seat", { seatId: "B2" });
 const budgetRes = await budgetIsland.invokeTool("set_line_item", { label: "Seat B2", amountUsd: 65 });
 const calRes = await calendarIsland.invokeTool("reserve_slot", { slotIso: "2026-12-10T09:30Z" });
-const signed = await (await fetch("/api/sign-hold", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ seatId: seatRes.selected.id, amountUsd: budgetRes.stagedAmount, slotIso: calRes.selectedSlot }) })).json();
+const signed = await (await fetch("/api/sign-hold", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ seatId: seatRes.selected.id, amountUsd: budgetRes.stagedAmount, slotIso: calRes.selectedSlot }),
+})).json();
 const key = await crypto.subtle.importKey("jwk", signed.publicKeyJwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
 const valid = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, sigBytes, new TextEncoder().encode(signed.canonicalPayload));</code></pre>
       </details>
       <details class="blueprint-details">
         <summary>Core Plumbing Required Today (Browser + Edge / Protocol Contract)</summary>
-        <pre class="code-view blueprint-code" tabindex="0"><code>// public/lib/web-island-element.js — opaque sandbox + private MessageChannel port
+        <pre class="code-view blueprint-code" tabindex="0"><code data-lang="js">// public/lib/web-island-element.js — opaque sandbox + private MessageChannel port
 const iframe = document.createElement("iframe");
 iframe.setAttribute("sandbox", "allow-scripts");
 const channel = new MessageChannel();
@@ -153,19 +268,14 @@ iframe.contentWindow?.postMessage(
   { type: "ISLAND_INIT", tokens: cleanTokens(this.#tokens) }, "*", [channel.port2]
 );
 
-// src/worker.ts &amp; public/app.js — /.well-known/web-island.json + P-256 hold verification
-// GET /.well-known/web-island.json -&gt; islandUrl, tools[], brokerSigningKey.publicKeyJwk
-const key = await crypto.subtle.importKey(
-  "jwk", publicKeyJwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]
-);
-const valid = await crypto.subtle.verify(
-  { name: "ECDSA", hash: "SHA-256" }, key, sigBytes, encoder.encode(canonicalPayload)
-);</code></pre>
+// src/protocol.ts + /api/check-route — hub-and-spoke broker route enforcement
+const verdict = validateBrokerRoute("seats", "budget", "set_line_item");
+// -&gt; { allowed: false, via: "rejected", reason: "Direct peer invocation from 'seats' denied..." }</code></pre>
       </details>
       <div class="blueprint-shifts">
         <div class="blueprint-shift-card">
           <span class="blueprint-shift-label">What disappears</span>
-          <p>Third-party <code>&lt;script&gt;</code> widgets sharing host DOM/cookies, direct peer-to-peer island mutation, and unauthenticated <code>window.postMessage("*")</code> event buses.</p>
+          <p>Third-party <code>&lt;script&gt;</code> widgets sharing host DOM and cookies, direct peer-to-peer island mutation, and unauthenticated <code>window.postMessage("*")</code> event buses.</p>
         </div>
         <div class="blueprint-shift-card">
           <span class="blueprint-shift-label">What becomes explicit</span>
@@ -177,131 +287,6 @@ const valid = await crypto.subtle.verify(
         </div>
       </div>
     </section>
-    <div id="live-demo" class="live-demo-anchor" tabindex="-1"></div>
-
-    <div class="guide-band">
-      <div class="panel" style="margin-bottom:0">
-        <h2>How This Works &amp; 3 Things To Try</h2>
-        <p class="lead">The Custom Element <code>&lt;web-island&gt;</code> mounts an isolated iframe, transfers a private <code>MessageChannel</code> port, pushes CSS variables, syncs height via <code>ResizeObserver</code>, and routes JSON tool invocations only when the host approves.</p>
-        <ol class="experiments-list">
-          <li><strong>Restyle all 3 opaque origins simultaneously:</strong> Switch <em>Host Design Tokens</em> between <em>Archival Light</em>, <em>Deep Slate</em>, and <em>Warm Amber</em> and watch the <code>MessageChannel</code> inspector transmit allowlisted tokens.</li>
-          <li><strong>Click inside Seat Inventory:</strong> Selecting a seat in Island A triggers an <code>ISLAND_EVENT</code> to the Host Broker, which safely updates Island B's expense bar without islands touching each other's memory.</li>
-          <li><strong>Run the 3-Island Orchestrated Plan:</strong> Click <em>Orchestrate 3-Island Booking</em> to open the native <code>&lt;dialog&gt;</code> confirmation gate, approve the batched WebMCP plan, and verify the resulting ECDSA P-256 hold receipt.</li>
-        </ol>
-      </div>
-
-      <div class="panel" style="margin-bottom:0">
-        <h2>Hub-and-Spoke Broker Architecture</h2>
-        <div class="diagram-wrap">
-          <svg viewBox="0 0 560 175" width="100%" aria-label="Host broker topology">
-            <rect x="130" y="10" width="300" height="52" rx="6" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5" />
-            <text x="280" y="32" text-anchor="middle" font-family="Inter, sans-serif" font-size="11.5" font-weight="700" fill="#1e3a8a">Host Broker + Approval &lt;dialog&gt;</text>
-            <text x="280" y="49" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#1d4ed8">Routes tokens + mediates WebMCP invokeTool()</text>
-
-            <line x1="175" y1="62" x2="90" y2="104" stroke="#78716c" stroke-width="1.5" />
-            <line x1="280" y1="62" x2="280" y2="104" stroke="#78716c" stroke-width="1.5" />
-            <line x1="385" y1="62" x2="470" y2="104" stroke="#78716c" stroke-width="1.5" />
-
-            <rect x="12" y="106" width="160" height="58" rx="6" fill="#ffffff" stroke="#cfc8b8" />
-            <text x="92" y="128" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#161614">Island A: Seats</text>
-            <text x="92" y="146" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#57534e">sandbox=allow-scripts</text>
-
-            <rect x="200" y="106" width="160" height="58" rx="6" fill="#ffffff" stroke="#cfc8b8" />
-            <text x="280" y="128" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#161614">Island B: Budget</text>
-            <text x="280" y="146" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#57534e">sandbox=allow-scripts</text>
-
-            <rect x="388" y="106" width="160" height="58" rx="6" fill="#ffffff" stroke="#cfc8b8" />
-            <text x="468" y="128" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#161614">Island C: Calendar</text>
-            <text x="468" y="146" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#57534e">sandbox=allow-scripts</text>
-
-            <text x="186" y="138" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="#b91c1c">X</text>
-            <text x="374" y="138" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="#b91c1c">X</text>
-          </svg>
-        </div>
-      </div>
-    </div>
-
-    <div class="workspace-split">
-      <div>
-        <div class="panel">
-          <div class="controls">
-            <label for="token-theme"><strong>Host Design Tokens:</strong></label>
-            <select id="token-theme">
-              <option value="archival">Archival Light (--island-accent: #1d4ed8)</option>
-              <option value="slate">Deep Slate (--island-bg: #161d2f)</option>
-              <option value="amber">Warm Amber (--island-accent: #b45309)</option>
-            </select>
-            <button type="button" id="btn-open-approval" commandfor="approval-dialog" command="show-modal" class="action">
-              Orchestrate 3-Island Booking (Open Approval Gate)
-            </button>
-          </div>
-          <div id="broker-status" class="lead" style="margin-bottom:12px">All 3 &lt;web-island&gt; elements mounted. Notice every footer confirms "DOM isolated (SecurityError)".</div>
-
-          <div class="islands-grid">
-            <div class="panel" style="margin-bottom:0;background:var(--surface-subtle)">
-              <h3>Island 1 · Venue Seats</h3>
-              <web-island island-id="seats" src="/islands/seats" title="Venue Seat Inventory"></web-island>
-            </div>
-
-            <div class="panel" style="margin-bottom:0;background:var(--surface-subtle)">
-              <h3>Island 2 · Team Budget</h3>
-              <web-island island-id="budget" src="/islands/budget" title="Expense Cap Tracker"></web-island>
-            </div>
-
-            <div class="panel" style="margin-bottom:0;background:var(--surface-subtle)">
-              <h3>Island 3 · Availability</h3>
-              <web-island island-id="calendar" src="/islands/calendar" title="Session Slot Hold"></web-island>
-            </div>
-          </div>
-        </div>
-
-        <div class="panel">
-          <h3>Brokered ECDSA P-256 Hold Receipt Verification</h3>
-          <p class="lead">Generated only after explicit human approval in <code>&lt;dialog&gt;</code>, then verified locally in the browser using <code>crypto.subtle.verify()</code>.</p>
-          <div class="controls">
-            <span id="hold-verify-badge" class="badge badge-danger">Awaiting approved workflow execution</span>
-            <button type="button" id="btn-test-direct-deny" class="secondary">Test Policy: Attempt Unbrokered Peer Call</button>
-          </div>
-          <pre id="hold-receipt-pre" class="code-view" style="border-radius:6px;background:var(--code-bg)">No booking hold signed yet.</pre>
-        </div>
-      </div>
-
-      <aside class="inspector-pane" aria-label="MessageChannel wire and manifest inspector">
-        <h2>Code &amp; Wire Inspector</h2>
-        <p class="inspector-sub">Real-time <code>MessageChannel</code> traffic, live <code>&lt;web-island&gt;</code> element implementation, and discovery manifests. <a style="color:#93c5fd" href="https://github.com/PaulKinlan/web-island-host-shell/blob/main/public/lib/web-island-element.js" target="_blank" rel="noopener">View web-island-element.js</a></p>
-
-        <details class="wire-section" name="shell-wire" open>
-          <summary>1. Live MessageChannel Packet Wire</summary>
-          <pre id="wire-log-pre" class="code-view">Initializing islands...</pre>
-        </details>
-
-        <details class="wire-section" name="shell-wire">
-          <summary>2. /.well-known/web-island.json Registry</summary>
-          <pre id="manifest-pre" class="code-view">Loading discovery manifest...</pre>
-        </details>
-
-        <details class="wire-section" name="shell-wire">
-          <summary>3. &lt;web-island&gt; Custom Element Code</summary>
-          <pre id="element-code-pre" class="code-view"></pre>
-        </details>
-      </aside>
-    </div>
-
-    <dialog id="approval-dialog">
-      <h2 style="font-family:var(--serif);margin:0 0 8px">Approve Coordinated Cross-Island Plan?</h2>
-      <p class="lead">The Host Broker will invoke one WebMCP tool inside each isolated <code>&lt;web-island&gt;</code> in sequence, then request a cryptographic hold signature from <code>/api/sign-hold</code>:</p>
-      <ol style="font-family:var(--mono);font-size:0.8rem;padding-left:18px;margin-bottom:16px">
-        <li><code>seats.invokeTool("select_seat", { seatId: "B2" })</code></li>
-        <li><code>budget.invokeTool("set_line_item", { label: "Seat B2", amountUsd: 65 })</code></li>
-        <li><code>calendar.invokeTool("reserve_slot", { slotIso: "2026-12-10T09:30Z" })</code></li>
-        <li><code>POST /api/sign-hold</code> -> verify via <code>crypto.subtle.verify()</code></li>
-      </ol>
-      <div class="controls" style="justify-content:flex-end;margin:0">
-        <button type="button" id="btn-cancel-dialog" commandfor="approval-dialog" command="close" class="secondary">Cancel</button>
-        <button type="button" id="btn-confirm-plan" class="action">Approve &amp; Execute Workflow</button>
-      </div>
-    </dialog>
-
   </main>
 
   <footer>

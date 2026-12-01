@@ -30,6 +30,19 @@ export class WebIslandElement extends HTMLElement {
   #callSeq = 0;
   #pendingCalls = new Map();
   #tokens = {};
+  #handshakeStartedAt = 0;
+  #handshakeMs = null;
+  #resizeCount = 0;
+  #ready = false;
+
+  get metrics() {
+    return {
+      islandId: this.getAttribute("island-id") || "island",
+      ready: this.#ready,
+      handshakeMs: this.#handshakeMs,
+      resizeCount: this.#resizeCount,
+    };
+  }
 
   connectedCallback() {
     if (this.#iframe) return;
@@ -75,9 +88,27 @@ export class WebIslandElement extends HTMLElement {
     });
   }
 
+  probePeerIsolation() {
+    return new Promise((resolve, reject) => {
+      if (!this.#port) {
+        reject(new Error(`Island '${this.getAttribute("island-id")}' MessageChannel not initialized yet`));
+        return;
+      }
+      this.#callSeq += 1;
+      const callId = this.#callSeq;
+      const timer = setTimeout(() => {
+        this.#pendingCalls.delete(callId);
+        reject(new Error("Timeout waiting for PROBE_PEER"));
+      }, 3000);
+      this.#pendingCalls.set(callId, { resolve, reject, timer });
+      this.#sendToIsland({ type: "PROBE_PEER", callId });
+    });
+  }
+
   #handshake() {
     const channel = new MessageChannel();
     this.#port = channel.port1;
+    this.#handshakeStartedAt = performance.now();
     this.#port.onmessage = (event) => this.#onIslandMessage(event.data || {});
     this.#emitWire("HOST -> ISLAND", {
       type: "ISLAND_INIT",
@@ -99,9 +130,21 @@ export class WebIslandElement extends HTMLElement {
   #onIslandMessage(msg) {
     this.#emitWire("ISLAND -> HOST", msg);
     if ((msg.type === "ISLAND_READY" || msg.type === "ISLAND_RESIZE") && this.#iframe) {
+      if (msg.type === "ISLAND_READY") {
+        this.#ready = true;
+        this.#handshakeMs = Math.max(0, Math.round(performance.now() - this.#handshakeStartedAt));
+      } else {
+        this.#resizeCount += 1;
+      }
       const h = Math.max(120, Math.min(420, Number(msg.height) || 168));
       this.#iframe.style.height = `${h}px`;
-    } else if (msg.type === "TOOL_RESULT" && msg.callId) {
+      this.dispatchEvent(
+        new CustomEvent("island-metrics", {
+          bubbles: true,
+          detail: this.metrics,
+        }),
+      );
+    } else if ((msg.type === "TOOL_RESULT" || msg.type === "PEER_PROBE_RESULT") && msg.callId) {
       const pending = this.#pendingCalls.get(msg.callId);
       if (pending) {
         clearTimeout(pending.timer);
