@@ -322,7 +322,7 @@ body {
   font-size: 11.5px;
   opacity: 0.9;
 }
-.pub { font-family: monospace; font-size: 11px; overflow-wrap: anywhere; }
+.pub { font-family: monospace; font-size: 11px; overflow-wrap: break-word; }
 .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .grid-col { display: grid; gap: 6px; }
 button.choice {
@@ -358,7 +358,7 @@ button.choice:focus-visible {
   background: var(--island-accent);
   transition: width 160ms ease;
 }
-.kv { font-size: 12px; margin-bottom: 8px; overflow-wrap: anywhere; }
+.kv { font-size: 12px; margin-bottom: 8px; overflow-wrap: break-word; }
 .foot {
   margin-top: 8px;
   padding-top: 6px;
