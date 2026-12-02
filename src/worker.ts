@@ -1,4 +1,9 @@
-import { ALLOWED_ISLAND_TOKENS, ISLAND_CATALOG, validateBrokerRoute } from "./protocol.ts";
+import {
+  ALLOWED_ISLAND_TOKENS,
+  ISLAND_CATALOG,
+  SEATS_COMPANION_ORIGIN,
+  validateBrokerRoute,
+} from "./protocol.ts";
 
 interface IsolateKeys {
   privateKey: CryptoKey;
@@ -31,8 +36,8 @@ export const APP_CSP_HEADER = [
   "style-src 'self' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
   "img-src 'self' data:",
-  "connect-src 'self'",
-  "frame-src 'self'",
+  `connect-src 'self' ${SEATS_COMPANION_ORIGIN}`,
+  `frame-src 'self' ${SEATS_COMPANION_ORIGIN}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -169,17 +174,26 @@ async function handleRootManifest(url: URL): Promise<Response> {
   return jsonResponse({
     schema: "https://aifoc.us/schemas/web-island-shell-v1",
     hostOrigin: url.origin,
-    sandboxPolicy: "allow-scripts",
+    isolationSummary:
+      "Island 1 (seats) runs on a separate companion Worker origin (sandbox=allow-scripts allow-same-origin); Islands 2 & 3 (budget, calendar) run as opaque-origin (sandbox=allow-scripts) frames on the host Worker simulating distinct publishers.",
     channelProtocol: "web-island-messagechannel-v1",
     allowedDesignTokens: ALLOWED_ISLAND_TOKENS,
-    islands: Object.values(ISLAND_CATALOG).map((item) => ({
-      id: item.id,
-      title: item.title,
-      publisherLabel: item.publisherLabel,
-      manifestUrl: `${url.origin}${item.manifestPath}`,
-      islandUrl: `${url.origin}${item.mountPath}`,
-      tools: item.tools,
-    })),
+    islands: Object.values(ISLAND_CATALOG).map((item) => {
+      const originBase = item.externalOrigin || url.origin;
+      return {
+        id: item.id,
+        title: item.title,
+        publisherLabel: item.publisherLabel,
+        originModel: item.originModel,
+        sandbox: item.sandbox,
+        manifestUrl: item.externalOrigin
+          ? `${item.externalOrigin}/.well-known/web-island.json`
+          : `${url.origin}${item.manifestPath}`,
+        islandUrl: `${originBase}${item.mountPath}`,
+        fallbackUrl: `${url.origin}${item.mountPath}`,
+        tools: item.tools,
+      };
+    }),
     brokerSigningKey: {
       algorithm: "ECDSA-P256-SHA256",
       publicKeyJwk: keys.publicKeyJwk,
@@ -193,13 +207,15 @@ async function handleSingleManifest(url: URL, id: string): Promise<Response> {
     return jsonResponse({ error: "Unknown island manifest" }, 404);
   }
   const keys = await getSigningKeys();
+  const originBase = island.externalOrigin || url.origin;
   return jsonResponse({
     schema: "https://aifoc.us/schemas/web-island-v1",
     id: island.id,
     title: island.title,
     publisherLabel: island.publisherLabel,
-    islandUrl: `${url.origin}${island.mountPath}`,
-    sandbox: "allow-scripts",
+    originModel: island.originModel,
+    islandUrl: `${originBase}${island.mountPath}`,
+    sandbox: island.sandbox,
     allowedDesignTokens: ALLOWED_ISLAND_TOKENS,
     tools: island.tools,
     publicKeyJwk: keys.publicKeyJwk,
@@ -275,6 +291,7 @@ function bytesToBase64Url(bytes: Uint8Array): string {
 
 function handleIslandStyles(request: Request): Response {
   const css = `:root {
+  color-scheme: light dark;
   --island-bg: #ffffff;
   --island-fg: #161614;
   --island-accent: #1d4ed8;
@@ -369,6 +386,7 @@ function handleIslandScript(request: Request): Response {
   const islandId = document.body.dataset.islandId || "seats";
   const ALLOWED_TOKENS = new Set(${JSON.stringify(ALLOWED_ISLAND_TOKENS)});
   let hostPort = null;
+  let initialized = false;
   let activeObserver = null;
   let lastHeight = 0;
 
@@ -378,7 +396,7 @@ function handleIslandScript(request: Request): Response {
     parentIsolated = "UNEXPECTED HOST ACCESS";
   } catch {}
   const isoEl = document.getElementById("iso-check");
-  if (isoEl) isoEl.textContent = parentIsolated;
+  if (isoEl) isoEl.textContent = parentIsolated + " · origin=" + window.origin;
 
   function emitHost(type, payload) {
     if (hostPort) hostPort.postMessage({ type, ...payload });
@@ -389,7 +407,7 @@ function handleIslandScript(request: Request): Response {
     for (const [k, v] of Object.entries(tokens)) {
       if (!ALLOWED_TOKENS.has(k)) continue;
       const clean = String(v).trim().slice(0, 64);
-      if (/^[a-zA-Z0-9#(),.%'"\\s-]+$/.test(clean)) {
+      if (/^[a-zA-Z0-9#(),.%'"\\s-]+$/.test(clean) && !/url\\(|expression\\(|javascript:/i.test(clean)) {
         document.documentElement.style.setProperty(k, clean);
       }
     }
@@ -439,7 +457,7 @@ function handleIslandScript(request: Request): Response {
           btn.addEventListener("click", () => {
             current = s;
             renderWidget();
-            emitHost("ISLAND_EVENT", { islandId: "seats", event: "seat_changed", seat: current });
+            emitHost("ISLAND_EVENT", { islandId: "seats", event: "seat_changed", source: "user", seat: current });
           });
           grid.appendChild(btn);
         }
@@ -453,7 +471,7 @@ function handleIslandScript(request: Request): Response {
           if (!hit) return { ok: false, error: "Seat not found" };
           current = hit;
           renderWidget();
-          emitHost("ISLAND_EVENT", { islandId: "seats", event: "seat_changed", seat: current });
+          emitHost("ISLAND_EVENT", { islandId: "seats", event: "seat_changed", source: "tool", seat: current });
           return { ok: true, selected: current };
         }
         return { error: "Unsupported tool: " + tool };
@@ -522,7 +540,7 @@ function handleIslandScript(request: Request): Response {
         btn.addEventListener("click", () => {
           selectedSlot = slot;
           renderWidget();
-          emitHost("ISLAND_EVENT", { islandId: "calendar", event: "slot_selected", slotIso: selectedSlot });
+          emitHost("ISLAND_EVENT", { islandId: "calendar", event: "slot_selected", source: "user", slotIso: selectedSlot });
         });
         grid.appendChild(btn);
       }
@@ -536,7 +554,7 @@ function handleIslandScript(request: Request): Response {
         if (!SLOTS.includes(target)) return { ok: false, error: "Slot unavailable" };
         selectedSlot = target;
         renderWidget();
-        emitHost("ISLAND_EVENT", { islandId: "calendar", event: "slot_selected", slotIso: selectedSlot });
+        emitHost("ISLAND_EVENT", { islandId: "calendar", event: "slot_selected", source: "tool", slotIso: selectedSlot });
         return { ok: true, selectedSlot };
       }
       return { error: "Unsupported tool: " + tool };
@@ -547,7 +565,9 @@ function handleIslandScript(request: Request): Response {
   const widget = createWidget(islandId);
 
   window.addEventListener("message", (event) => {
+    if (initialized || event.source !== window.parent) return;
     if (event.data && event.data.type === "ISLAND_INIT" && event.ports && event.ports[0]) {
+      initialized = true;
       hostPort = event.ports[0];
       if (event.data.tokens) applyTokens(event.data.tokens);
 

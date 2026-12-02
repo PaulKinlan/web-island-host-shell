@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>&lt;web-island&gt; Multi-Origin Host Shell — Composable UI Broker</title>
-  <meta name="description" content="Multi-origin <web-island> host shell discovering /.well-known/web-island/*.json manifests, pushing design tokens over MessageChannel, and mediating cross-island workflows through explicit dialog approval.">
+  <title>&lt;web-island&gt; Host Shell — Sandboxed UI Broker &amp; Cross-Origin Companion Worker</title>
+  <meta name="description" content="Manifest-driven <web-island> host shell combining a separate-origin companion Worker (seats) with opaque-origin sandboxed frames (budget, calendar) on the host Worker over MessageChannel and pinned ECDSA P-256 verification.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
@@ -22,11 +22,11 @@
           <a href="https://github.com/PaulKinlan/web-island-host-shell" target="_blank" rel="noopener noreferrer">GitHub Source</a>
           <a href="/.well-known/web-island.json" target="_blank" rel="noopener noreferrer">/.well-known/web-island.json</a>
         </div>
-        <div class="pill">3 Opaque Sandboxes · 1 Host Broker</div>
+        <div class="pill">1 Separate-Origin Worker + 2 Opaque Sandboxes</div>
       </div>
-      <h1>&lt;web-island&gt; Multi-Origin Host Shell</h1>
+      <h1>&lt;web-island&gt; Composable Host Shell</h1>
       <p class="hero-thesis">
-        <strong>Hypothesis:</strong> Combining <code>/.well-known/web-island.json</code> discovery, <code>sandbox="allow-scripts"</code>, <code>MessageChannel</code> theme and size negotiation, explicit <code>&lt;dialog&gt;</code> batch confirmation, and ECDSA P-256 receipts enables multi-origin UI composition without granting widgets ambient host authority.
+        <strong>Hypothesis:</strong> Combining manifest-driven <code>/.well-known/web-island.json</code> mounting, <code>MessageChannel</code> theme and geometry negotiation, explicit <code>&lt;dialog&gt;</code> batch confirmation, and pinned ECDSA P-256 verification lets a host compose both a separate-origin publisher Worker (<code>seats</code>, <code>allow-scripts allow-same-origin</code>) and opaque-origin host Worker frames (<code>budget</code>, <code>calendar</code>, <code>allow-scripts</code>) without granting ambient host DOM authority.
       </p>
     </div>
   </header>
@@ -36,15 +36,15 @@
       <div class="why-callout-grid">
         <div class="why-callout-item">
           <span class="why-label">Why this exists</span>
-          <p>Portals and conversational shells need live interactive widgets from separate origins without granting third-party scripts access to host DOM, cookies, or unapproved actions.</p>
+          <p>Portals and conversational shells need interactive widgets without granting third-party scripts access to host DOM, cookies, or unapproved actions. Comparing a real cross-origin Worker beside opaque-origin frames exposes the tradeoff between opaque isolation and publisher-origin key custody.</p>
         </div>
         <div class="why-callout-item">
           <span class="why-label">Confirm vs. falsify</span>
-          <p><strong>Confirm:</strong> all 3 islands sync tokens and geometry over <code>MessageChannel</code>, require <code>&lt;dialog&gt;</code> confirmation for batched WebMCP calls, and verify ECDSA receipts. <strong>Falsify:</strong> <code>ResizeObserver</code> ping-pong or handshake latency degrades responsiveness inside double-isolated frames.</p>
+          <p><strong>Confirm:</strong> all 3 islands mount dynamically from <code>/.well-known/web-island.json</code>, sync tokens and height over <code>MessageChannel</code>, pass broker route checks, and verify receipts against pinned manifest JWKs. <strong>Falsify:</strong> <code>ResizeObserver</code> ping-pong, handshake latency, or opaque <code>"null"</code> origin restrictions limit issuer auth unless deployed on a separate origin.</p>
         </div>
         <div class="why-callout-item">
           <span class="why-label">What to try first</span>
-          <p>Switch <strong>Host Design Tokens</strong>, click a seat in <strong>Island 1</strong> to observe host-mediated budget updates, click <strong>Orchestrate 3-Island Booking</strong> to approve in <code>&lt;dialog&gt;</code>, then run <strong>Tamper 1 Byte</strong> and <strong>Probe Unbrokered Peer Call</strong>.</p>
+          <p>Switch <strong>Host Design Tokens</strong>, pick a seat in <strong>Island 1</strong> (separate companion Worker) and a slot in <strong>Island 3</strong>, click <strong>Orchestrate 3-Island Booking</strong> to inspect your live selection in <code>&lt;dialog&gt;</code>, then test <strong>Tamper 1 Byte</strong>, <strong>Forge With Attacker Key</strong>, and <strong>Probe Unbrokered Peer Call</strong>.</p>
         </div>
       </div>
     </section>
@@ -59,43 +59,70 @@
     <div class="guide-band">
       <div class="panel panel-flush">
         <h2>How This Works &amp; 3 Things To Try</h2>
-        <p class="lead">The Custom Element <code>&lt;web-island&gt;</code> mounts an isolated iframe, transfers a private <code>MessageChannel</code> port, pushes allowlisted CSS custom properties, syncs intrinsic height via <code>ResizeObserver</code>, and routes JSON tool invocations only when the host broker approves.</p>
+        <p class="lead">At startup, the host fetches <code>/.well-known/web-island.json</code>, mounts <code>&lt;web-island&gt;</code> custom elements from <code>manifest.islands[]</code>, pins verification JWKs, validates every <code>invokeTool()</code> call against manifest declarations and <code>/api/check-route</code>, and mediates all cross-island traffic over private <code>MessageChannel</code> ports.</p>
         <ol class="experiments-list">
-          <li><strong>Restyle all 3 opaque sandboxes simultaneously:</strong> Switch <em>Host Design Tokens</em> between <em>Archival Light</em>, <em>Deep Slate</em>, and <em>Warm Amber</em> and observe allowlisted token frames in the wire inspector.</li>
-          <li><strong>Click inside Seat Inventory:</strong> Selecting a seat in Island 1 emits an <code>ISLAND_EVENT</code> to the Host Broker, which invokes <code>budget.set_line_item()</code> without islands sharing DOM or ports.</li>
-          <li><strong>Run the 3-Island Orchestrated Plan:</strong> Click <em>Orchestrate 3-Island Booking</em> to open the native <code>&lt;dialog&gt;</code> confirmation gate, verify the signed ECDSA P-256 hold receipt, and test 1-byte tampering + peer-access blocking.</li>
+          <li><strong>Restyle all 3 isolated islands simultaneously:</strong> Switch <em>Host Design Tokens</em> between <em>Archival Light</em>, <em>Deep Slate</em>, and <em>Warm Amber</em> and observe allowlisted token frames in the wire inspector.</li>
+          <li><strong>Compare separate-origin vs. opaque frames:</strong> Island 1 runs on <code>web-island-seats-origin.kinlan-test.workers.dev</code> (real publisher origin + issuer-signed seat holds), while Islands 2 &amp; 3 are opaque-origin (<code>sandbox="allow-scripts"</code>) frames on the host Worker simulating distinct publishers.</li>
+          <li><strong>Run your chosen 3-Island Plan:</strong> Select any seat and slot, click <em>Orchestrate 3-Island Booking</em> to approve your exact selection in <code>&lt;dialog&gt;</code>, verify pinned ECDSA P-256 signatures, and run tamper/forgery/peer probes.</li>
         </ol>
       </div>
 
-      <div class="panel panel-flush">
-        <h2>Hub-and-Spoke Broker Architecture</h2>
-        <div class="diagram-wrap">
-          <svg viewBox="0 0 560 175" width="100%" aria-label="Host broker topology">
-            <rect x="130" y="10" width="300" height="52" rx="6" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5" />
-            <text x="280" y="32" text-anchor="middle" font-family="Inter, sans-serif" font-size="11.5" font-weight="700" fill="#1e3a8a">Host Broker + Approval &lt;dialog&gt;</text>
-            <text x="280" y="49" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#1d4ed8">Routes tokens + mediates WebMCP invokeTool()</text>
-
-            <line x1="175" y1="62" x2="90" y2="104" stroke="#78716c" stroke-width="1.5" />
-            <line x1="280" y1="62" x2="280" y2="104" stroke="#78716c" stroke-width="1.5" />
-            <line x1="385" y1="62" x2="470" y2="104" stroke="#78716c" stroke-width="1.5" />
-
-            <rect x="12" y="106" width="160" height="58" rx="6" fill="#ffffff" stroke="#cfc8b8" />
-            <text x="92" y="128" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#161614">Island 1: Seats</text>
-            <text x="92" y="146" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#57534e">sandbox=allow-scripts</text>
-
-            <rect x="200" y="106" width="160" height="58" rx="6" fill="#ffffff" stroke="#cfc8b8" />
-            <text x="280" y="128" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#161614">Island 2: Budget</text>
-            <text x="280" y="146" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#57534e">sandbox=allow-scripts</text>
-
-            <rect x="388" y="106" width="160" height="58" rx="6" fill="#ffffff" stroke="#cfc8b8" />
-            <text x="468" y="128" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#161614">Island 3: Calendar</text>
-            <text x="468" y="146" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#57534e">sandbox=allow-scripts</text>
-
-            <text x="186" y="138" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="#b91c1c">X</text>
-            <text x="374" y="138" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="#b91c1c">X</text>
-          </svg>
+      <figure class="diagram-card" aria-labelledby="arch-shell-title">
+        <div class="arch-head">
+          <span class="arch-kicker">Architecture</span>
+          <span id="arch-shell-title" class="arch-heading">Hub-and-Spoke Broker &amp; Dual Origin Isolation Model</span>
         </div>
-      </div>
+
+        <div class="arch-origin-zone">
+          <div class="arch-zone-label">Host Origin · Manifest-Driven Mount &amp; Policy Gate</div>
+          <section class="arch-node arch-node-broker" aria-label="Host Broker and Approval Dialog">
+            <span class="arch-node-tag">Host Broker</span>
+            <h3 class="arch-node-title">Host Shell + Approval <code>&lt;dialog&gt;</code></h3>
+            <code class="arch-code-pill">/.well-known/web-island.json · /api/check-route · pinned JWK</code>
+            <p class="arch-note-muted">Validates declared tools, routes allowlisted CSS tokens, and mediates every cross-island <code>invokeTool()</code> call.</p>
+          </section>
+
+          <div class="arch-connector" aria-hidden="true">
+            <span class="arch-edge-label">Private MessageChannel Ports (No Direct Peer Access)</span>
+            <svg class="arch-arrow" viewBox="0 0 24 24" width="20" height="20" fill="none">
+              <path d="M12 4v14m0 0-5-5m5 5 5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+
+          <div class="arch-spokes-grid">
+            <section class="arch-node arch-node-allow" aria-label="Island 1 Separate Origin Worker">
+              <span class="arch-node-tag arch-tag-allow">Separate Worker Origin</span>
+              <h3 class="arch-node-title">1. Venue Seats</h3>
+              <code class="arch-code-pill">sandbox="allow-scripts allow-same-origin"</code>
+              <p class="arch-note-muted"><code>web-island-seats-origin</code> Worker: real issuer origin + <code>/api/sign-seat-hold</code>; parent DOM throws <code>SecurityError</code>.</p>
+            </section>
+
+            <section class="arch-node arch-node-client" aria-label="Island 2 Opaque Host Frame">
+              <span class="arch-node-tag">Opaque Frame</span>
+              <h3 class="arch-node-title">2. Team Budget</h3>
+              <code class="arch-code-pill">sandbox="allow-scripts"</code>
+              <p class="arch-note-muted">Host Worker opaque <code>"null"</code> origin simulating <code>finance.publisher-b.example</code>; peer frames blocked.</p>
+            </section>
+
+            <section class="arch-node arch-node-client" aria-label="Island 3 Opaque Host Frame">
+              <span class="arch-node-tag">Opaque Frame</span>
+              <h3 class="arch-node-title">3. Availability</h3>
+              <code class="arch-code-pill">sandbox="allow-scripts"</code>
+              <p class="arch-note-muted">Host Worker opaque <code>"null"</code> origin simulating <code>schedule.publisher-c.example</code>; peer frames blocked.</p>
+            </section>
+          </div>
+        </div>
+
+        <section class="arch-worker-bar" aria-label="Edge Worker Topology">
+          <div class="arch-worker-head">
+            <h3 class="arch-worker-title">Dual-Worker Edge Topology <code class="arch-inline-file">src/worker.ts + src/seats-worker.ts</code></h3>
+            <span class="arch-worker-badge">Pinned ECDSA P-256</span>
+          </div>
+          <p class="arch-worker-desc">
+            Host Worker serves the shell, <code>budget</code>/<code>calendar</code> opaque frames, <code>/api/check-route</code>, and <code>/api/sign-hold</code>; companion <code>web-island-seats-origin</code> Worker serves Island 1 and signs publisher holds with its own origin key.
+          </p>
+        </section>
+      </figure>
     </div>
 
     <div class="workspace-split">
@@ -112,33 +139,21 @@
               Orchestrate 3-Island Booking (Open Approval Gate)
             </button>
           </div>
-          <div id="broker-status" class="lead" aria-live="polite">Initializing 3 &lt;web-island&gt; sandboxes over MessageChannel...</div>
+          <div id="broker-status" class="lead" aria-live="polite">Fetching /.well-known/web-island.json to mount &lt;web-island&gt; frames...</div>
           <div id="telemetry-bar" class="telemetry-bar" aria-live="polite"></div>
 
-          <div class="islands-grid">
-            <div class="panel panel-subtle panel-flush">
-              <h3>Island 1 · Venue Seats</h3>
-              <web-island island-id="seats" src="/islands/seats" title="Venue Seat Inventory"></web-island>
-            </div>
-
-            <div class="panel panel-subtle panel-flush">
-              <h3>Island 2 · Team Budget</h3>
-              <web-island island-id="budget" src="/islands/budget" title="Expense Cap Tracker"></web-island>
-            </div>
-
-            <div class="panel panel-subtle panel-flush">
-              <h3>Island 3 · Availability</h3>
-              <web-island island-id="calendar" src="/islands/calendar" title="Session Slot Hold"></web-island>
-            </div>
+          <div id="islands-grid" class="islands-grid" aria-live="polite">
+            <div class="panel panel-subtle panel-flush">Loading island manifest...</div>
           </div>
         </div>
 
         <div class="panel">
-          <h3>Brokered ECDSA P-256 Hold Receipt &amp; Isolation Probes</h3>
-          <p class="lead">Generated only after explicit confirmation in <code>&lt;dialog&gt;</code>, then verified locally in the browser using <code>crypto.subtle.verify()</code>.</p>
+          <h3>Pinned ECDSA P-256 Receipts &amp; Isolation Probes</h3>
+          <p class="lead">Hold receipts are verified strictly against JWKs pinned at startup from <code>/.well-known/web-island.json</code> (and the separate-origin companion manifest for Island 1) — never trusting keys returned inside a receipt payload.</p>
           <div class="controls">
             <span id="hold-verify-badge" class="badge badge-warn" aria-live="polite">Awaiting approved workflow execution</span>
             <button type="button" id="btn-tamper-hold" class="secondary" disabled>Tamper 1 Byte &amp; Re-Verify</button>
+            <button type="button" id="btn-forge-hold" class="secondary">Forge With Attacker Key</button>
             <button type="button" id="btn-test-direct-deny" class="secondary">Probe Unbrokered Peer Call (Sandbox + API)</button>
           </div>
           <pre class="code-view code-view-framed" tabindex="0"><code id="hold-receipt-pre" data-lang="json">No booking hold signed yet.</code></pre>
@@ -168,13 +183,8 @@
 
     <dialog id="approval-dialog">
       <h2 class="dialog-title">Approve Coordinated Cross-Island Plan?</h2>
-      <p class="lead">The Host Broker will invoke one WebMCP tool inside each isolated <code>&lt;web-island&gt;</code> in sequence, then request a cryptographic hold signature from <code>/api/sign-hold</code>:</p>
-      <ol class="dialog-steps">
-        <li><code>seats.invokeTool("select_seat", { seatId: "B2" })</code></li>
-        <li><code>budget.invokeTool("set_line_item", { label: "Seat B2", amountUsd: 65 })</code></li>
-        <li><code>calendar.invokeTool("reserve_slot", { slotIso: "2026-12-10T09:30Z" })</code></li>
-        <li><code>POST /api/sign-hold</code> -&gt; verify via <code>crypto.subtle.verify()</code></li>
-      </ol>
+      <p class="lead">The Host Broker will validate every call against <code>/.well-known/web-island.json</code> and <code>/api/check-route</code>, execute your selected parameters once per island, and verify receipts against pinned manifest JWKs:</p>
+      <ol id="approval-steps" class="dialog-steps"></ol>
       <div class="controls dialog-actions">
         <button type="button" id="btn-cancel-dialog" commandfor="approval-dialog" command="close" class="secondary">Cancel</button>
         <button type="button" id="btn-confirm-plan" class="action">Approve &amp; Execute Workflow</button>
@@ -185,15 +195,15 @@
       <div class="blueprint-header">
         <span class="blueprint-eyebrow">How This Is Set Up</span>
         <h2>What You Actually Write With This Pattern</h2>
-        <p class="blueprint-intro">Replacing third-party script tags and untyped <code>window.postMessage</code> broadcasts with <code>/.well-known/web-island.json</code> manifest discovery, opaque <code>&lt;web-island&gt;</code> sandboxes over <code>MessageChannel</code>, native <code>&lt;dialog&gt;</code> batch approval, and ECDSA P-256 receipts.</p>
+        <p class="blueprint-intro">Replacing third-party script tags and untyped <code>window.postMessage</code> broadcasts with manifest-driven <code>&lt;web-island&gt;</code> mounting, real cross-origin Worker isolation beside opaque host frames, native <code>&lt;dialog&gt;</code> batch approval, and pinned ECDSA P-256 verification.</p>
         <div class="blueprint-files" aria-label="Real implementation source files">
           <span class="blueprint-files-label">Real source files:</span>
           <a class="blueprint-file-link" href="https://github.com/PaulKinlan/web-island-host-shell/blob/main/public/index.html" target="_blank" rel="noopener noreferrer">public/index.html</a>
           <a class="blueprint-file-link" href="https://github.com/PaulKinlan/web-island-host-shell/blob/main/public/lib/web-island-element.js" target="_blank" rel="noopener noreferrer">public/lib/web-island-element.js</a>
-          <a class="blueprint-file-link" href="https://github.com/PaulKinlan/web-island-host-shell/blob/main/public/lib/syntax-highlight.js" target="_blank" rel="noopener noreferrer">public/lib/syntax-highlight.js</a>
           <a class="blueprint-file-link" href="https://github.com/PaulKinlan/web-island-host-shell/blob/main/public/app.js" target="_blank" rel="noopener noreferrer">public/app.js</a>
           <a class="blueprint-file-link" href="https://github.com/PaulKinlan/web-island-host-shell/blob/main/src/protocol.ts" target="_blank" rel="noopener noreferrer">src/protocol.ts</a>
           <a class="blueprint-file-link" href="https://github.com/PaulKinlan/web-island-host-shell/blob/main/src/worker.ts" target="_blank" rel="noopener noreferrer">src/worker.ts</a>
+          <a class="blueprint-file-link" href="https://github.com/PaulKinlan/web-island-host-shell/blob/main/src/seats-worker.ts" target="_blank" rel="noopener noreferrer">src/seats-worker.ts</a>
         </div>
       </div>
       <div class="blueprint-compare">
@@ -204,7 +214,7 @@
 &lt;script src="https://vendor-b.example/budget.js"&gt;&lt;/script&gt;
 
 &lt;script&gt;
-  // Unbrokered cross-widget postMessage("*") with no schema or approval gate
+  // Unbrokered cross-widget postMessage("*") with no manifest or pinned JWK
   window.addEventListener("message", (e) =&gt; {
     if (e.data.action === "charge") submitOrder(e.data);
   });
@@ -212,74 +222,43 @@
         </div>
         <div class="blueprint-col">
           <span class="blueprint-col-label blueprint-label-future">With this pattern (what you author)</span>
-          <pre class="code-view blueprint-code" tabindex="0"><code data-lang="js">&lt;web-island island-id="seats" src="/islands/seats" title="Seats"&gt;&lt;/web-island&gt;
-&lt;web-island island-id="budget" src="/islands/budget" title="Budget"&gt;&lt;/web-island&gt;
-&lt;button commandfor="approval-dialog" command="show-modal"&gt;Approve Plan&lt;/button&gt;
+          <pre class="code-view blueprint-code" tabindex="0"><code data-lang="js">// Dynamic mount from /.well-known/web-island.json with pinned JWK verification
+const manifest = await (await fetch("/.well-known/web-island.json")).json();
+const pinnedBrokerJwk = manifest.brokerSigningKey.publicKeyJwk;
 
-&lt;script type="module"&gt;
-  import "/lib/web-island-element.js";
-  seatsIsland.setDesignTokens({ "--island-accent": "#1d4ed8" });
-  // Invoked sequentially only after confirmation in #approval-dialog:
-  const seatRes = await seatsIsland.invokeTool("select_seat", { seatId: "B2" });
-  const budgetRes = await budgetIsland.invokeTool("set_line_item", { amountUsd: 65 });
-&lt;/script&gt;</code></pre>
+for (const item of manifest.islands) {
+  const el = document.createElement("web-island");
+  el.setAttribute("island-id", item.id);
+  el.setAttribute("src", item.islandUrl);
+  el.setAttribute("sandbox", item.sandbox);
+  el.setDeclaredTools(item.tools);
+  grid.appendChild(el);
+}</code></pre>
         </div>
       </div>
       <details class="blueprint-details blueprint-setup" open>
-        <summary>Complete Page Setup: Real Definition, HTML Markup &amp; Wiring</summary>
-        <p class="blueprint-setup-note">End-to-end wiring from <code>public/index.html</code>, <code>src/worker.ts</code>, <code>public/lib/web-island-element.js</code>, and <code>public/app.js</code>: the host mounts three opaque <code>&lt;web-island&gt;</code> custom elements plus a modal <code>&lt;dialog&gt;</code> approval gate, discovers capabilities from <code>/.well-known/web-island.json</code>, routes <code>invokeTool()</code> calls over private <code>MessageChannel</code> ports, and verifies <code>/api/sign-hold</code> receipts via WebCrypto ECDSA P-256.</p>
-        <pre class="code-view blueprint-code" tabindex="0"><code data-lang="js">&lt;!-- 1. Page HTML Setup (public/index.html) --&gt;
-&lt;web-island island-id="seats" src="/islands/seats" title="Venue Seat Inventory"&gt;&lt;/web-island&gt;
-&lt;web-island island-id="budget" src="/islands/budget" title="Expense Cap Tracker"&gt;&lt;/web-island&gt;
-&lt;web-island island-id="calendar" src="/islands/calendar" title="Session Slot Hold"&gt;&lt;/web-island&gt;
-&lt;button type="button" id="btn-open-approval" commandfor="approval-dialog" command="show-modal"&gt;Orchestrate 3-Island Booking&lt;/button&gt;
-&lt;dialog id="approval-dialog"&gt;&lt;button type="button" id="btn-confirm-plan"&gt;Approve &amp;amp; Execute Workflow&lt;/button&gt;&lt;/dialog&gt;
-&lt;script type="module" src="/app.js"&gt;&lt;/script&gt;
+        <summary>Complete Page Setup: Manifest Mounting, Route Checks &amp; Pinned Verification</summary>
+        <p class="blueprint-setup-note">End-to-end wiring across <code>src/worker.ts</code>, <code>src/seats-worker.ts</code>, <code>public/lib/web-island-element.js</code>, and <code>public/app.js</code>: Island 1 runs on a separate companion Worker origin (<code>web-island-seats-origin.kinlan-test.workers.dev</code>) while Islands 2 and 3 run as opaque host Worker sandboxes. Every <code>invokeTool()</code> call checks manifest tools and <code>/api/check-route</code>, and receipts verify strictly against pinned JWKs.</p>
+        <pre class="code-view blueprint-code" tabindex="0"><code data-lang="js">// 1. Cross-origin safe sandbox enforcement (public/lib/web-island-element.js)
+const effectiveSandbox = resolveSandboxPolicy(src, requestedSandbox, window.location.origin);
+// Same-origin frames ALWAYS stay "allow-scripts"; cross-origin frames may use "allow-scripts allow-same-origin"
 
-// 2. Discovery Manifest &amp; Strict Island CSP (src/worker.ts)
-// GET /.well-known/web-island.json -&gt; schema, sandboxPolicy: "allow-scripts", allowedDesignTokens[], islands[], brokerSigningKey
-// Island documents serve external /islands/island.js &amp; /islands/island.css with zero inline script/style:
-// Content-Security-Policy: default-src 'none'; script-src &lt;origin&gt;; style-src &lt;origin&gt;; connect-src 'none';
+// 2. Broker route validation + single-dispatch workflow (public/app.js)
+const routeVerdict = await checkBrokerRoute("host", islandId, toolName);
+if (!routeVerdict.allowed) throw new Error(routeVerdict.reason);
+const result = await islandEl.invokeTool(toolName, args);
 
-// 3. MessageChannel Handshake, Policy Check &amp; ECDSA P-256 Receipt Verification
-const channel = new MessageChannel(); // inside WebIslandElement.#handshake()
-this.#port = channel.port1;
-iframe.contentWindow?.postMessage({ type: "ISLAND_INIT", tokens: this.#tokens }, "*", [channel.port2]);
-
-const seatRes = await seatsIsland.invokeTool("select_seat", { seatId: "B2" });
-const budgetRes = await budgetIsland.invokeTool("set_line_item", { label: "Seat B2", amountUsd: 65 });
-const calRes = await calendarIsland.invokeTool("reserve_slot", { slotIso: "2026-12-10T09:30Z" });
-const signed = await (await fetch("/api/sign-hold", {
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ seatId: seatRes.selected.id, amountUsd: budgetRes.stagedAmount, slotIso: calRes.selectedSlot }),
-})).json();
-const key = await crypto.subtle.importKey("jwk", signed.publicKeyJwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
-const valid = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, sigBytes, new TextEncoder().encode(signed.canonicalPayload));</code></pre>
-      </details>
-      <details class="blueprint-details">
-        <summary>Core Plumbing Required Today (Browser + Edge / Protocol Contract)</summary>
-        <pre class="code-view blueprint-code" tabindex="0"><code data-lang="js">// public/lib/web-island-element.js — opaque sandbox + private MessageChannel port
-const iframe = document.createElement("iframe");
-iframe.setAttribute("sandbox", "allow-scripts");
-const channel = new MessageChannel();
-this.#port = channel.port1;
-iframe.contentWindow?.postMessage(
-  { type: "ISLAND_INIT", tokens: cleanTokens(this.#tokens) }, "*", [channel.port2]
-);
-
-// src/protocol.ts + /api/check-route — hub-and-spoke broker route enforcement
-const verdict = validateBrokerRoute("seats", "budget", "set_line_item");
-// -&gt; { allowed: false, via: "rejected", reason: "Direct peer invocation from 'seats' denied..." }</code></pre>
+// 3. Pinned JWK verification (never trust signed.publicKeyJwk from the receipt body)
+const valid = await verifyHoldReceipt(signed.canonicalPayload, signed.signatureB64u, pinnedBrokerJwk);</code></pre>
       </details>
       <div class="blueprint-shifts">
         <div class="blueprint-shift-card">
           <span class="blueprint-shift-label">What disappears</span>
-          <p>Third-party <code>&lt;script&gt;</code> widgets sharing host DOM and cookies, direct peer-to-peer island mutation, and unauthenticated <code>window.postMessage("*")</code> event buses.</p>
+          <p>Third-party <code>&lt;script&gt;</code> widgets sharing host DOM and cookies, unverified self-signed receipt keys, leaked <code>MessagePort</code> timers on element removal, and duplicate reactive tool dispatches.</p>
         </div>
         <div class="blueprint-shift-card">
           <span class="blueprint-shift-label">What becomes explicit</span>
-          <p>Tool discovery via <code>/.well-known/web-island.json</code>, allowlisted CSS tokens (<code>ALLOWED_ISLAND_TOKENS</code>), host broker mediation (<code>validateBrokerRoute()</code>), <code>&lt;dialog&gt;</code> approval, and ECDSA P-256 receipts.</p>
+          <p>Manifest-driven mounting from <code>/.well-known/web-island.json</code>, real separate-origin Worker isolation vs. opaque host sandboxes, unified CSS token sanitization, and pinned JWK verification.</p>
         </div>
         <div class="blueprint-shift-card">
           <span class="blueprint-shift-label">Platform gaps remaining</span>
@@ -290,7 +269,7 @@ const verdict = validateBrokerRoute("seats", "budget", "set_line_item");
   </main>
 
   <footer>
-    Demonstrates isolated multi-widget UI composition over standard browser APIs (<code>&lt;iframe sandbox="allow-scripts"&gt;</code>, <code>MessageChannel</code>, <code>ResizeObserver</code>, <code>&lt;dialog&gt;</code> Invoker Commands, <code>crypto.subtle</code>).
+    Demonstrates isolated multi-widget UI composition combining a separate-origin companion Worker (<code>web-island-seats-origin</code>) and opaque-origin host Worker sandboxes over standard browser APIs (<code>&lt;iframe sandbox&gt;</code>, <code>MessageChannel</code>, <code>ResizeObserver</code>, <code>&lt;dialog&gt;</code>, <code>crypto.subtle</code>).
   </footer>
 
   <script type="module" src="/app.js"></script>
