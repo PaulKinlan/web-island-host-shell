@@ -26,25 +26,25 @@
       </div>
       <h1>&lt;web-island&gt; Composable Host Shell</h1>
       <p class="hero-thesis">
-        <strong>Hypothesis:</strong> Combining manifest-driven <code>/.well-known/web-island.json</code> mounting, <code>MessageChannel</code> theme and geometry negotiation, explicit <code>&lt;dialog&gt;</code> batch confirmation, and pinned ECDSA P-256 verification lets a host compose both a separate-origin publisher Worker (<code>seats</code>, <code>allow-scripts allow-same-origin</code>) and opaque-origin host Worker frames (<code>budget</code>, <code>calendar</code>, <code>allow-scripts</code>) without granting ambient host DOM authority.
+        Apps often need live widgets from other services—like a seat picker, budget tracker, and calendar—inside one view without handing over page DOM or cookies. This workbench mounts isolated <a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/iframe#sandbox" target="_blank" rel="noopener noreferrer">sandboxed iframes</a> from <code>/.well-known/web-island.json</code> (one separate-origin companion Worker for seats plus two opaque host frames), syncs theme and height over <a href="https://developer.mozilla.org/en-US/docs/Web/API/MessageChannel" target="_blank" rel="noopener noreferrer">MessageChannel</a>, and gates multi-widget <a href="https://webmachinelearning.github.io/webmcp/" target="_blank" rel="noopener noreferrer">WebMCP</a> actions behind one explicit approval dialog.
       </p>
     </div>
   </header>
 
   <main>
-    <section class="why-callout" aria-label="Problem statement, hypothesis signals, and starting steps">
+    <section class="why-callout" aria-label="Why this matters, what it opens up, and how the tests work">
       <div class="why-callout-grid">
         <div class="why-callout-item">
-          <span class="why-label">Why this exists</span>
-          <p>Portals and conversational shells need interactive widgets without granting third-party scripts access to host DOM, cookies, or unapproved actions. Comparing a real cross-origin Worker beside opaque-origin frames exposes the tradeoff between opaque isolation and publisher-origin key custody.</p>
+          <span class="why-label">Why this matters</span>
+          <p>Embedding another site's UI today forces a bad tradeoff: a third-party <code>&lt;script&gt;</code> can read your DOM and cookies, while a plain <code>&lt;iframe&gt;</code> cannot match your theme, resize cleanly to its content, or join a coordinated user action.</p>
         </div>
         <div class="why-callout-item">
-          <span class="why-label">Confirm vs. falsify</span>
-          <p><strong>Confirm:</strong> all 3 islands mount dynamically from <code>/.well-known/web-island.json</code>, sync tokens and height over <code>MessageChannel</code>, pass broker route checks, and verify receipts against pinned manifest JWKs. <strong>Falsify:</strong> <code>ResizeObserver</code> ping-pong, handshake latency, or opaque <code>"null"</code> origin restrictions limit issuer auth unless deployed on a separate origin.</p>
+          <span class="why-label">What this opens up</span>
+          <p>Isolated cross-origin UI islands mounted from <code>/.well-known/web-island.json</code> that sync allowlisted colors and height via <a href="https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver" target="_blank" rel="noopener noreferrer">ResizeObserver</a> over private <code>MessageChannel</code> ports, run multi-step tool batches after one <a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/dialog" target="_blank" rel="noopener noreferrer"><code>&lt;dialog&gt;</code></a> confirmation, and verify receipts against pinned public keys.</p>
         </div>
         <div class="why-callout-item">
-          <span class="why-label">What to try first</span>
-          <p>Switch <strong>Host Design Tokens</strong>, pick a seat in <strong>Island 1</strong> (separate companion Worker) and a slot in <strong>Island 3</strong>, click <strong>Orchestrate 3-Island Booking</strong> to inspect your live selection in <code>&lt;dialog&gt;</code>, then test <strong>Tamper 1 Byte</strong>, <strong>Forge With Attacker Key</strong>, and <strong>Probe Unbrokered Peer Call</strong>.</p>
+          <span class="why-label">How the tests work</span>
+          <p>Switch <strong>Host Design Tokens</strong> to restyle all three islands live, pick a seat in <strong>Island 1</strong> (separate companion Worker) and a time slot in <strong>Island 3</strong>, click <strong>Run 3-Island Booking</strong> to approve in <code>&lt;dialog&gt;</code>, then test <strong>Tamper 1 Byte</strong>, <strong>Forge With Attacker Key</strong>, and <strong>Probe Direct Peer Call</strong>.</p>
         </div>
       </div>
     </section>
@@ -58,32 +58,32 @@
 
     <div class="guide-band">
       <div class="panel panel-flush">
-        <h2>How This Works &amp; 3 Things To Try</h2>
-        <p class="lead">At startup, the host fetches <code>/.well-known/web-island.json</code>, mounts <code>&lt;web-island&gt;</code> custom elements from <code>manifest.islands[]</code>, pins verification JWKs, validates every <code>invokeTool()</code> call against manifest declarations and <code>/api/check-route</code>, and mediates all cross-island traffic over private <code>MessageChannel</code> ports.</p>
+        <h2>3 Things To Try</h2>
+        <p class="lead">At load time, the host reads <code>/.well-known/web-island.json</code>, mounts each <code>&lt;web-island&gt;</code> frame, pins its public signing key, and routes every message through private <code>MessageChannel</code> ports so widgets cannot talk behind the host's back.</p>
         <ol class="experiments-list">
-          <li><strong>Restyle all 3 isolated islands simultaneously:</strong> Switch <em>Host Design Tokens</em> between <em>Archival Light</em>, <em>Deep Slate</em>, and <em>Warm Amber</em> and observe allowlisted token frames in the wire inspector.</li>
-          <li><strong>Compare separate-origin vs. opaque frames:</strong> Island 1 runs on <code>web-island-seats-origin.kinlan-test.workers.dev</code> (real publisher origin + issuer-signed seat holds), while Islands 2 &amp; 3 are opaque-origin (<code>sandbox="allow-scripts"</code>) frames on the host Worker simulating distinct publishers.</li>
-          <li><strong>Run your chosen 3-Island Plan:</strong> Select any seat and slot, click <em>Orchestrate 3-Island Booking</em> to approve your exact selection in <code>&lt;dialog&gt;</code>, verify pinned ECDSA P-256 signatures, and run tamper/forgery/peer probes.</li>
+          <li><strong>Restyle all 3 sandboxed widgets at once:</strong> Switch <em>Host Design Tokens</em> between <em>Archival Light</em>, <em>Deep Slate</em>, and <em>Warm Amber</em> and watch the allowlisted CSS token packets appear in the live wire log.</li>
+          <li><strong>Compare a real separate-origin Worker with opaque frames:</strong> Island 1 loads from <code>web-island-seats-origin.kinlan-test.workers.dev</code> and signs seat holds with its own origin key, while Islands 2 &amp; 3 run as opaque <code>sandbox="allow-scripts"</code> frames on the host Worker.</li>
+          <li><strong>Approve a coordinated 3-widget booking &amp; try to break it:</strong> Pick any seat and calendar slot, click <em>Run 3-Island Booking</em> to review and approve the batch in <code>&lt;dialog&gt;</code>, then test tampering, attacker-key forgery, and an unbrokered peer call.</li>
         </ol>
       </div>
 
       <figure class="diagram-card" aria-labelledby="arch-shell-title">
         <div class="arch-head">
-          <span class="arch-kicker">Architecture</span>
-          <span id="arch-shell-title" class="arch-heading">Hub-and-Spoke Broker &amp; Dual Origin Isolation Model</span>
+          <span class="arch-kicker">How It Works</span>
+          <span id="arch-shell-title" class="arch-heading">Host Broker + Two Isolation Modes</span>
         </div>
 
         <div class="arch-origin-zone">
-          <div class="arch-zone-label">Host Origin · Manifest-Driven Mount &amp; Policy Gate</div>
+          <div class="arch-zone-label">Host Page · Reads Manifest, Routes Calls, Shows Approval Dialog</div>
           <section class="arch-node arch-node-broker" aria-label="Host Broker and Approval Dialog">
             <span class="arch-node-tag">Host Broker</span>
             <h3 class="arch-node-title">Host Shell + Approval <code>&lt;dialog&gt;</code></h3>
             <code class="arch-code-pill">/.well-known/web-island.json · /api/check-route · pinned JWK</code>
-            <p class="arch-note-muted">Validates declared tools, routes allowlisted CSS tokens, and mediates every cross-island <code>invokeTool()</code> call.</p>
+            <p class="arch-note-muted">Checks declared tools, sends allowlisted theme tokens, and enforces explicit approval before cross-island tool calls run.</p>
           </section>
 
           <div class="arch-connector" aria-hidden="true">
-            <span class="arch-edge-label">Private MessageChannel Ports (No Direct Peer Access)</span>
+            <span class="arch-edge-label">Private MessageChannel Ports (Widgets Cannot Call Each Other Directly)</span>
             <svg class="arch-arrow" viewBox="0 0 24 24" width="20" height="20" fill="none">
               <path d="M12 4v14m0 0-5-5m5 5 5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
@@ -91,35 +91,35 @@
 
           <div class="arch-spokes-grid">
             <section class="arch-node arch-node-allow" aria-label="Island 1 Separate Origin Worker">
-              <span class="arch-node-tag arch-tag-allow">Separate Worker Origin</span>
+              <span class="arch-node-tag arch-tag-allow">Separate Origin</span>
               <h3 class="arch-node-title">1. Venue Seats</h3>
               <code class="arch-code-pill">sandbox="allow-scripts allow-same-origin"</code>
-              <p class="arch-note-muted"><code>web-island-seats-origin</code> Worker: real issuer origin + <code>/api/sign-seat-hold</code>; parent DOM throws <code>SecurityError</code>.</p>
+              <p class="arch-note-muted">Runs on <code>web-island-seats-origin</code> Worker with its own signing key; touching host DOM throws <code>SecurityError</code>.</p>
             </section>
 
             <section class="arch-node arch-node-client" aria-label="Island 2 Opaque Host Frame">
-              <span class="arch-node-tag">Opaque Frame</span>
+              <span class="arch-node-tag">Opaque Sandbox</span>
               <h3 class="arch-node-title">2. Team Budget</h3>
               <code class="arch-code-pill">sandbox="allow-scripts"</code>
-              <p class="arch-note-muted">Host Worker opaque <code>"null"</code> origin simulating <code>finance.publisher-b.example</code>; peer frames blocked.</p>
+              <p class="arch-note-muted">Host Worker frame forced into a <code>"null"</code> origin; isolated from host cookies, storage, and peer frames.</p>
             </section>
 
             <section class="arch-node arch-node-client" aria-label="Island 3 Opaque Host Frame">
-              <span class="arch-node-tag">Opaque Frame</span>
+              <span class="arch-node-tag">Opaque Sandbox</span>
               <h3 class="arch-node-title">3. Availability</h3>
               <code class="arch-code-pill">sandbox="allow-scripts"</code>
-              <p class="arch-note-muted">Host Worker opaque <code>"null"</code> origin simulating <code>schedule.publisher-c.example</code>; peer frames blocked.</p>
+              <p class="arch-note-muted">Host Worker frame forced into a <code>"null"</code> origin; isolated from host cookies, storage, and peer frames.</p>
             </section>
           </div>
         </div>
 
         <section class="arch-worker-bar" aria-label="Edge Worker Topology">
           <div class="arch-worker-head">
-            <h3 class="arch-worker-title">Dual-Worker Edge Topology <code class="arch-inline-file">src/worker.ts + src/seats-worker.ts</code></h3>
+            <h3 class="arch-worker-title">Two Edge Workers <code class="arch-inline-file">src/worker.ts + src/seats-worker.ts</code></h3>
             <span class="arch-worker-badge">Pinned ECDSA P-256</span>
           </div>
           <p class="arch-worker-desc">
-            Host Worker serves the shell, <code>budget</code>/<code>calendar</code> opaque frames, <code>/api/check-route</code>, and <code>/api/sign-hold</code>; companion <code>web-island-seats-origin</code> Worker serves Island 1 and signs publisher holds with its own origin key.
+            The host Worker serves this shell, the opaque <code>budget</code>/<code>calendar</code> frames, <code>/api/check-route</code>, and <code>/api/sign-hold</code>; the separate <code>web-island-seats-origin</code> Worker serves Island 1 and signs holds with its own origin key.
           </p>
         </section>
       </figure>
@@ -128,6 +128,8 @@
     <div class="workspace-split">
       <div class="workspace-main">
         <div class="panel">
+          <h2>Live Multi-Island Workspace</h2>
+          <p class="lead">Change the shared theme tokens, interact with the three sandboxed frames below, then trigger a batched booking to test explicit approval and routing.</p>
           <div class="controls">
             <label for="token-theme"><strong>Host Design Tokens:</strong></label>
             <select id="token-theme">
@@ -136,7 +138,7 @@
               <option value="amber">Warm Amber (--island-accent: #b45309)</option>
             </select>
             <button type="button" id="btn-open-approval" commandfor="approval-dialog" command="show-modal" class="action">
-              Orchestrate 3-Island Booking (Open Approval Gate)
+              Run 3-Island Booking (Open Approval Dialog)
             </button>
           </div>
           <div id="broker-status" class="lead" aria-live="polite">Fetching /.well-known/web-island.json to mount &lt;web-island&gt; frames...</div>
@@ -148,34 +150,34 @@
         </div>
 
         <div class="panel">
-          <h3>Pinned ECDSA P-256 Receipts &amp; Isolation Probes</h3>
-          <p class="lead">Hold receipts are verified strictly against JWKs pinned at startup from <code>/.well-known/web-island.json</code> (and the separate-origin companion manifest for Island 1) — never trusting keys returned inside a receipt payload.</p>
+          <h3>Signed Receipt Verification &amp; Isolation Probes</h3>
+          <p class="lead">Every booking receipt is checked against the public key pinned from <code>/.well-known/web-island.json</code> at startup—never a key embedded inside the receipt itself. Use the buttons below to verify that tampering, forged keys, and direct widget-to-widget calls all fail.</p>
           <div class="controls">
-            <span id="hold-verify-badge" class="badge badge-warn" aria-live="polite">Awaiting approved workflow execution</span>
+            <span id="hold-verify-badge" class="badge badge-warn" aria-live="polite">Run a booking above to generate a signed receipt</span>
             <button type="button" id="btn-tamper-hold" class="secondary" disabled>Tamper 1 Byte &amp; Re-Verify</button>
             <button type="button" id="btn-forge-hold" class="secondary">Forge With Attacker Key</button>
-            <button type="button" id="btn-test-direct-deny" class="secondary">Probe Unbrokered Peer Call (Sandbox + API)</button>
+            <button type="button" id="btn-test-direct-deny" class="secondary">Probe Direct Peer Call (Must Fail)</button>
           </div>
           <pre class="code-view code-view-framed" tabindex="0"><code id="hold-receipt-pre" data-lang="json">No booking hold signed yet.</code></pre>
         </div>
       </div>
 
       <aside class="inspector-pane" aria-label="MessageChannel wire and manifest inspector">
-        <h2>Code &amp; Wire Inspector</h2>
-        <p class="inspector-sub">Real-time <code>MessageChannel</code> traffic, live <code>&lt;web-island&gt;</code> element implementation, and discovery manifests. <a class="inspector-link" href="https://github.com/PaulKinlan/web-island-host-shell/blob/main/public/lib/web-island-element.js" target="_blank" rel="noopener noreferrer">View web-island-element.js</a></p>
+        <h2>Live Message Wire &amp; Manifest</h2>
+        <p class="inspector-sub">Watch live <code>MessageChannel</code> packets, inspect the discovery manifest, and read the <code>&lt;web-island&gt;</code> element source. <a class="inspector-link" href="https://github.com/PaulKinlan/web-island-host-shell/blob/main/public/lib/web-island-element.js" target="_blank" rel="noopener noreferrer">View web-island-element.js</a></p>
 
         <details class="wire-section" name="shell-wire" open>
-          <summary>1. Live MessageChannel Packet Wire</summary>
+          <summary>1. Live MessageChannel Wire Log</summary>
           <pre class="code-view" tabindex="0"><code id="wire-log-pre" data-lang="wire">Initializing islands...</code></pre>
         </details>
 
         <details class="wire-section" name="shell-wire">
-          <summary>2. /.well-known/web-island.json Registry</summary>
+          <summary>2. /.well-known/web-island.json Discovery Manifest</summary>
           <pre class="code-view" tabindex="0"><code id="manifest-pre" data-lang="json">Loading discovery manifest...</code></pre>
         </details>
 
         <details class="wire-section" name="shell-wire">
-          <summary>3. &lt;web-island&gt; Custom Element Code</summary>
+          <summary>3. &lt;web-island&gt; Custom Element Source</summary>
           <pre class="code-view" tabindex="0"><code id="element-code-pre" data-lang="js"></code></pre>
         </details>
       </aside>
@@ -266,6 +268,24 @@ const valid = await verifyHoldReceipt(signed.canonicalPayload, signed.signatureB
         </div>
       </div>
     </section>
+
+    <details class="glossary-panel">
+      <summary>Key terms &amp; further reading</summary>
+      <dl class="glossary-list">
+        <dt><a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/iframe#sandbox" target="_blank" rel="noopener noreferrer">&lt;iframe sandbox&gt; &#8599;</a></dt>
+        <dd>An HTML attribute that strips privileges from an embedded frame; <code>allow-scripts</code> alone isolates it in an opaque <code>"null"</code> origin without host cookies or DOM access.</dd>
+        <dt><a href="https://developer.mozilla.org/en-US/docs/Web/API/MessageChannel" target="_blank" rel="noopener noreferrer">MessageChannel &#8599;</a></dt>
+        <dd>A browser API creating a private pair of connected message ports so the host and one island can exchange structured events without broadcasting on <code>window</code>.</dd>
+        <dt><a href="https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver" target="_blank" rel="noopener noreferrer">ResizeObserver &#8599;</a></dt>
+        <dd>A DOM observer inside each island that reports content height changes back over <code>MessageChannel</code> so the frame grows cleanly without inner scrollbars.</dd>
+        <dt><a href="https://webmachinelearning.github.io/webmcp/" target="_blank" rel="noopener noreferrer">WebMCP &#8599;</a></dt>
+        <dd>A web proposal for pages and embedded widgets to declare callable actions with JSON inputs so hosts and assistants can invoke them explicitly.</dd>
+        <dt><a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/dialog" target="_blank" rel="noopener noreferrer">HTML &lt;dialog&gt; &amp; Invoker Commands &#8599;</a></dt>
+        <dd>Native browser modal dialogs triggered declaratively via <code>commandfor</code> / <code>command="show-modal"</code> to confirm batched multi-widget actions.</dd>
+        <dt><a href="https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/verify" target="_blank" rel="noopener noreferrer">Pinned ECDSA P-256 Receipts &#8599;</a></dt>
+        <dd>Digital signatures verified via Web Crypto against a public key fetched up front from the issuer's manifest, preventing an attacker from substituting their own key.</dd>
+      </dl>
+    </details>
   </main>
 
   <footer>
